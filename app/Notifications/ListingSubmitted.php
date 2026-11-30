@@ -8,9 +8,7 @@ use Illuminate\Notifications\Notification;
 
 class ListingSubmitted extends Notification
 {
-    public function __construct(private Product $product, private bool $resubmitted = false)
-    {
-    }
+    public function __construct(private Product $product, private bool $resubmitted = false) {}
 
     public function via(object $notifiable): array
     {
@@ -27,13 +25,14 @@ class ListingSubmitted extends Notification
         $p = $this->product;
 
         return [
-            'product_id'  => $p->id,
-            'title'       => $p->title,
+            'site' => 'pet',
+            'product_id' => $p->id,
+            'title' => $p->title,
             'seller_name' => $p->user?->name,
-            'category'    => $p->category?->name,
-            'price'       => $p->price !== null ? (float) $p->price : null,
-            'is_free'     => (bool) $p->is_free,
-            'image'       => $p->primaryImage?->image_path,
+            'category' => $p->category?->name,
+            'price' => $p->price !== null ? (float) $p->price : null,
+            'is_free' => (bool) $p->is_free,
+            'image' => $p->primaryImage?->image_path,
         ];
     }
 }

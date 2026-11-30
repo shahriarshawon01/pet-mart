@@ -50,6 +50,10 @@ class AdminUserController extends AdminController
     {
         $data = $this->validated($request);
 
+        if ($error = $this->cannotManage($request, null, (int) $data['role_id'])) {
+            return $this->error($error, 403);
+        }
+
         $user = User::create([
             'name'     => $data['name'],
             'email'    => $data['email'],
@@ -68,6 +72,10 @@ class AdminUserController extends AdminController
     {
         $user = $this->admins()->findOrFail($id);
         $data = $this->validated($request, $user);
+
+        if ($error = $this->cannotManage($request, $user, (int) $data['role_id'])) {
+            return $this->error($error, 403);
+        }
 
         if (! $data['status'] && ($error = $this->cannotDisable($request, $user))) {
             return $this->error($error);
@@ -91,6 +99,10 @@ class AdminUserController extends AdminController
     {
         $user = $this->admins()->findOrFail($id);
 
+        if ($error = $this->cannotManage($request, $user)) {
+            return $this->error($error, 403);
+        }
+
         if ($user->status && ($error = $this->cannotDisable($request, $user))) {
             return $this->error($error);
         }
@@ -109,6 +121,10 @@ class AdminUserController extends AdminController
     {
         $user = $this->admins()->findOrFail($id);
 
+        if ($error = $this->cannotManage($request, $user)) {
+            return $this->error($error, 403);
+        }
+
         if ($error = $this->cannotDisable($request, $user)) {
             return $this->error(str_replace('deactivate', 'delete', $error));
         }
@@ -119,6 +135,30 @@ class AdminUserController extends AdminController
         });
 
         return $this->ok(null, 'User deleted.');
+    }
+
+    /**
+     * Only a Super Admin may create, change or remove Super Admins, and nobody but a Super Admin
+     * may change their own role (that would let an admin raise their own access).
+     */
+    private function cannotManage(Request $request, ?User $target, ?int $newRoleId = null): ?string
+    {
+        $me = $request->user();
+        if ($me->isSuperAdmin()) {
+            return null;
+        }
+
+        if ($target?->isSuperAdmin()) {
+            return 'Only a Super Admin can change a Super Admin account.';
+        }
+        if ($newRoleId === Role::SUPER_ADMIN_ID) {
+            return 'Only a Super Admin can give the Super Admin role.';
+        }
+        if ($target && $target->id === $me->id && $newRoleId !== null && $newRoleId !== (int) $target->role_id) {
+            return 'You cannot change your own role.';
+        }
+
+        return null;
     }
 
     private function cannotDisable(Request $request, User $user): ?string

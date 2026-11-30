@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Product;
 use App\Models\User;
+use App\Notifications\AdminAlert;
 use App\Notifications\ListingSubmitted;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Notification;
@@ -28,5 +29,26 @@ class AdminNotifier
     public static function resolveListing(int $productId): void
     {
         DatabaseNotification::where('product_id', $productId)->whereNull('read_at')->update(['read_at' => now()]);
+    }
+
+    /**
+     * Sends an alert to every active admin who holds $permission (super admins always).
+     * One unread alert per subject: an older unread alert for the same item is replaced.
+     */
+    public static function alert(string $permission, AdminAlert $alert, string $subject): void
+    {
+        $admins = User::where('type', 1)->where('status', true)->get()->filter(fn (User $u) => $u->hasPermission($permission));
+        if ($admins->isEmpty()) {
+            return;
+        }
+
+        DatabaseNotification::where('subject_key', $subject)->whereNull('read_at')->delete();
+        Notification::send($admins, $alert);
+    }
+
+    /** The item was handled: its alerts are no longer actionable for anyone. */
+    public static function resolve(string $subject): void
+    {
+        DatabaseNotification::where('subject_key', $subject)->whereNull('read_at')->update(['read_at' => now()]);
     }
 }

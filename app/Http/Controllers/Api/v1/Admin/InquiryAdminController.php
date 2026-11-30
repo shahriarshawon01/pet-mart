@@ -4,9 +4,7 @@ namespace App\Http\Controllers\Api\v1\Admin;
 
 use App\Models\Inquiry;
 use App\Models\InquiryAdminLog;
-use App\Models\Permission;
 use App\Models\Product;
-use App\Models\RolePermission;
 use App\Models\User;
 use App\Services\ImageStorage;
 use Illuminate\Database\Eloquent\Builder;
@@ -33,7 +31,6 @@ class InquiryAdminController extends AdminController
 
     public function sellers(Request $request): JsonResponse
     {
-        $this->authorizeAction($request, 'view');
         $request->validate([
             'keyword' => ['nullable', 'string', 'max:100'],
             'scope'   => ['nullable', 'in:active,deleted'],
@@ -77,7 +74,6 @@ class InquiryAdminController extends AdminController
 
     public function listings(Request $request, int $sellerId): JsonResponse
     {
-        $this->authorizeAction($request, 'view');
         $request->validate(['scope' => ['nullable', 'in:active,deleted']]);
 
         $seller = User::select('id', 'name', 'phone', 'image')->findOrFail($sellerId);
@@ -122,7 +118,6 @@ class InquiryAdminController extends AdminController
 
     public function threads(Request $request, int $productId): JsonResponse
     {
-        $this->authorizeAction($request, 'view');
         $request->validate(['scope' => ['nullable', 'in:active,deleted']]);
 
         Product::withTrashed()->select('id')->findOrFail($productId);
@@ -163,7 +158,6 @@ class InquiryAdminController extends AdminController
 
     public function show(Request $request, int $productId, int $buyerId): JsonResponse
     {
-        $this->authorizeAction($request, 'view');
 
         $product = Product::withTrashed()->with(['primaryImage', 'user:id,name,phone,image'])->findOrFail($productId);
         $messages = $this->conversation($product, $buyerId)->withTrashed()
@@ -205,7 +199,6 @@ class InquiryAdminController extends AdminController
 
     public function update(Request $request, int $id): JsonResponse
     {
-        $this->authorizeAction($request, 'update');
         $data = $request->validate(['message' => ['required', 'string', 'min:1', 'max:1000']]);
 
         $inquiry = Inquiry::findOrFail($id);
@@ -224,7 +217,6 @@ class InquiryAdminController extends AdminController
 
     public function destroy(Request $request, int $id): JsonResponse
     {
-        $this->authorizeAction($request, 'delete');
 
         $inquiry = Inquiry::findOrFail($id);
         DB::transaction(function () use ($request, $inquiry) {
@@ -237,7 +229,6 @@ class InquiryAdminController extends AdminController
 
     public function restore(Request $request, int $id): JsonResponse
     {
-        $this->authorizeAction($request, 'delete');
 
         $inquiry = Inquiry::onlyTrashed()->findOrFail($id);
         DB::transaction(function () use ($request, $inquiry) {
@@ -250,7 +241,6 @@ class InquiryAdminController extends AdminController
 
     public function destroyThread(Request $request, int $productId, int $buyerId): JsonResponse
     {
-        $this->authorizeAction($request, 'delete');
         $product = Product::withTrashed()->select('id', 'user_id')->findOrFail($productId);
 
         $count = DB::transaction(function () use ($request, $product, $buyerId) {
@@ -267,7 +257,6 @@ class InquiryAdminController extends AdminController
 
     public function restoreThread(Request $request, int $productId, int $buyerId): JsonResponse
     {
-        $this->authorizeAction($request, 'delete');
         $product = Product::withTrashed()->select('id', 'user_id')->findOrFail($productId);
 
         $count = DB::transaction(function () use ($request, $product, $buyerId) {
@@ -347,23 +336,6 @@ class InquiryAdminController extends AdminController
         InquiryAdminLog::create($attributes + ['admin_id' => $request->user()->id, 'action' => $action]);
     }
 
-    /**
-     * Server-side permission check. The admin middleware only checks type=1, and the
-     * role permissions otherwise only hide menu items. Role 1 (Super Admin) is allowed.
-     */
-    private function authorizeAction(Request $request, string $action): void
-    {
-        $user = $request->user();
-        if ((int) $user->role_id === 1) {
-            return;
-        }
-
-        $allowed = $user->role_id && RolePermission::where('role_id', $user->role_id)
-            ->whereIn('permission_id', Permission::where('name', 'inquiry_' . $action)->select('id'))
-            ->exists();
-
-        abort_unless($allowed, 403, 'You do not have permission to do this.');
-    }
 
     private function iso(mixed $value): ?string
     {

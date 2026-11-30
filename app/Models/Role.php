@@ -8,10 +8,12 @@ use Illuminate\Support\Facades\Validator;
 
 class Role extends Model
 {
-    protected $table = 'roles';
-
-
     use HasFactory;
+
+    /** Seeded first by RoleSeeder. This role always has every permission. */
+    public const SUPER_ADMIN_ID = 1;
+
+    protected $table = 'roles';
 
     protected $fillable = ['name', 'display_name', 'status'];
 

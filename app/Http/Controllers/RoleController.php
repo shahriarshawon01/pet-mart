@@ -42,6 +42,15 @@ class RoleController extends Controller
     {
         $role = Role::findOrFail($id);
 
+        if ($role->id === Role::SUPER_ADMIN_ID) {
+            if (! $request->user()->isSuperAdmin()) {
+                return response()->json(['status' => 5000, 'message' => 'Only a Super Admin can change the Super Admin role.'], 403);
+            }
+            if ($request->has('status') && ! $request->boolean('status')) {
+                return response()->json(['status' => 5000, 'message' => 'The Super Admin role cannot be switched off.'], 422);
+            }
+        }
+
         $role->update([
             'display_name' => $request->display_name ?? $role->display_name,
             'status'       => $request->has('status') ? (bool)$request->status : $role->status,
@@ -59,7 +68,7 @@ class RoleController extends Controller
         $request->validate(['id' => ['required', 'integer']]);
         $role = Role::findOrFail($request->id);
 
-        if ($role->id === 1) {
+        if ($role->id === Role::SUPER_ADMIN_ID) {
             return response()->json(['status' => 5000, 'message' => 'The Super Admin role cannot be switched off.'], 422);
         }
 
@@ -76,7 +85,7 @@ class RoleController extends Controller
     {
         $role = Role::findOrFail($id);
 
-        if ($role->id === 1) {
+        if ($role->id === Role::SUPER_ADMIN_ID) {
             return response()->json(['status' => 5000, 'message' => 'The Super Admin role cannot be deleted.'], 422);
         }
         if (\App\Models\User::where('role_id', $role->id)->exists()) {

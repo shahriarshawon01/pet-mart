@@ -1,9 +1,9 @@
 <template>
     <aside class="pm-sidebar" aria-label="Main navigation">
-        <router-link to="/admin/dashboard" class="pm-brand" title="PetMart Admin">
-            <span class="pm-brand-mark"><i class="fa-solid fa-paw"></i></span>
+        <router-link to="/admin/dashboard" class="pm-brand" title="Seba Dut Admin">
+            <img class="pm-brand-mark pm-brand-logo" src="/brand/seba-dut-logo.jpg" alt="" width="36" height="36">
             <span class="pm-brand-text">
-                <strong>PetMart</strong>
+                <strong>Seba Dut</strong>
                 <small>Admin panel</small>
             </span>
         </router-link>
@@ -83,7 +83,8 @@
 <script>
 const META = {
     dashboard:       { icon: 'fa-solid fa-gauge-high', color: 'var(--pm-c-emerald)' },
-    marketplace:     { icon: 'fa-solid fa-store', color: 'var(--pm-c-sky)', section: 'Marketplace' },
+    marketplace:     { icon: 'fa-solid fa-paw', color: 'var(--pm-c-sky)', section: 'PetMart' },
+    matrimony:       { icon: 'fa-solid fa-ring', color: 'var(--pm-c-rose)', section: 'Matrimony' },
     moderation:      { icon: 'fa-solid fa-clipboard-check', color: 'var(--pm-c-amber)' },
     category:        { icon: 'fa-solid fa-layer-group', color: 'var(--pm-c-sky)' },
     user:            { icon: 'fa-solid fa-users', color: 'var(--pm-c-violet)' },
@@ -100,6 +101,15 @@ const META = {
     general_setting: { icon: 'fa-solid fa-sliders', color: 'var(--pm-c-emerald)' },
     location:        { icon: 'fa-solid fa-map-location-dot', color: 'var(--pm-c-orange)' },
 };
+META.website_content = { icon: 'fa-solid fa-globe', color: 'var(--pm-c-teal)' };
+
+// Menus that belong to one website (shown only in that workspace). Anything else is global.
+const WORKSPACE_MENUS = { dashboard: 'pet', marketplace: 'pet', matrimony: 'matrimony' };
+const SITE_LABELS = { pet: 'PetMart', matrimony: 'Matrimony' };
+// Sidebar order: global admin first, then the selected website, then content shared by all websites.
+const TOP_MENUS = ['accesses', 'setting'];
+const LAST_MENUS = ['website_content'];
+
 const FALLBACK_COLORS = ['var(--pm-c-emerald)', 'var(--pm-c-sky)', 'var(--pm-c-violet)', 'var(--pm-c-amber)', 'var(--pm-c-pink)', 'var(--pm-c-teal)'];
 
 export default {
@@ -108,6 +118,7 @@ export default {
         return {
             keyword: '',
             open: {},
+            liveBadges: null, // pushed by the notification bell on every poll
         };
     },
     computed: {
@@ -115,11 +126,28 @@ export default {
             return this.$store.getters.sidebarCollapsed && window.innerWidth >= 992;
         },
         badges() {
-            return (this.Config && this.Config.badges) || {};
+            return this.liveBadges || (this.Config && this.Config.badges) || {};
+        },
+        workspace() {
+            return this.$store.state.workspace;
         },
         menuTree() {
-            const menus = (this.Config && this.Config.menus) || [];
-            return menus.map((m, i) => this.toItem(m, i));
+            const ws = this.workspace;
+            const rank = (m) => (TOP_MENUS.includes(m.name) ? TOP_MENUS.indexOf(m.name) - 100 : LAST_MENUS.includes(m.name) ? 100 : 0);
+            const menus = ((this.Config && this.Config.menus) || [])
+                .filter((m) => !WORKSPACE_MENUS[m.name] || WORKSPACE_MENUS[m.name] === ws)
+                .map((m, i) => ({ m, i }))
+                .sort((a, b) => rank(a.m) - rank(b.m) || a.i - b.i);
+            return menus.map(({ m }, i) => {
+                const item = this.toItem(m, i);
+                if (TOP_MENUS.includes(m.name)) item.group = m.name;
+                else if (LAST_MENUS.includes(m.name)) item.group = 'content';
+                else item.group = WORKSPACE_MENUS[m.name] ? 'site' : 'other';
+                item.section = item.group === 'site' ? SITE_LABELS[ws]
+                    : item.group === 'content' ? `Website content · ${SITE_LABELS[ws]}`
+                    : item.group === 'other' ? 'More' : (META[m.name] && META[m.name].section);
+                return item;
+            });
         },
         sections() {
             const q = this.keyword.trim().toLowerCase();
@@ -132,10 +160,12 @@ export default {
                 })
                 .filter(Boolean);
 
+            // A new heading whenever the group changes (two menus of the selected website share one heading).
             const sections = [];
             items.forEach((item) => {
-                if (!sections.length || item.section) {
-                    sections.push({ key: item.key, label: item.section || '', items: [] });
+                const last = sections[sections.length - 1];
+                if (!last || last.group !== item.group) {
+                    sections.push({ key: item.key, group: item.group, label: item.section || '', items: [] });
                 }
                 sections[sections.length - 1].items.push(item);
             });
@@ -154,11 +184,17 @@ export default {
                 this.openActiveGroup();
             },
         },
+        workspace() {
+            this.$nextTick(this.openActiveGroup);
+        },
         menuTree() {
             this.openActiveGroup();
         },
     },
     methods: {
+        setBadges(badges) {
+            this.liveBadges = badges;
+        },
         toItem(menu, index, depth = 0) {
             const meta = META[menu.name] || {};
             const children = (menu.submenus || []).filter((s) => s.link && s.link !== '#');
@@ -199,12 +235,17 @@ export default {
         },
         openActiveGroup() {
             this.menuTree.forEach((item) => {
-                if (this.groupActive(item)) this.$set(this.open, item.key, true);
+                // the selected website's menu group starts open
+                if (this.groupActive(item) || item.group === 'site') this.$set(this.open, item.key, true);
             });
         },
     },
     mounted() {
         this.getConfigurations();
+        this.$root.$on('admin:badges', this.setBadges);
+    },
+    beforeDestroy() {
+        this.$root.$off('admin:badges', this.setBadges);
     },
 }
 </script>

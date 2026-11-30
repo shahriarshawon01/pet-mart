@@ -28,6 +28,7 @@ class GeneralSettingTest extends TestCase
         $u = new User();
         $u->id = 999999;
         $u->type = 1;
+        $u->role_id = \App\Models\Role::SUPER_ADMIN_ID;
         $u->status = true;
 
         return $u;

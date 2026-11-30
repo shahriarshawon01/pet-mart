@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\v1;
 
+use App\Core\Sites\SiteContext;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
@@ -39,6 +40,7 @@ class AuthController extends Controller
             'status'        => true,
             'is_verified'   => false,
         ]);
+        $user->joinSite(app(SiteContext::class)->current());
 
         return response()->json([
             'status'  => true,

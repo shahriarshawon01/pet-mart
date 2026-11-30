@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Core\Sites\Concerns\BelongsToSite;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Banner extends Model
 {
-    use SoftDeletes;
+    use BelongsToSite, SoftDeletes;
 
     protected $guarded = [];
 

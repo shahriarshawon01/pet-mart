@@ -24,3 +24,6 @@ rr
 # Docker secrets (examples are committed: .env.docker.example, .env.docker.db.example)
 .env.docker
 .env.docker.db
+
+# Local AI context files (project and business-logic notes for AI assistants)
+/.ai/

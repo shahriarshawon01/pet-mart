@@ -433,13 +433,13 @@ docker-compose down
 
 ## 🔑 Default Demo Credentials
 
-The database seeder (`php artisan db:seed`) automatically creates the following accounts for testing:
+The database seeder (`php artisan db:seed`) creates the following accounts. The seller and buyer are demo accounts and are not created when `APP_ENV=production`. Set `SEED_ADMIN_PASSWORD` and `SEED_DEMO_PASSWORD` in `.env` first; if either is empty, the seeder generates a random password and prints it once. Existing accounts are never changed by the seeder.
 
 | Role | Email / Phone | Password | Access Level |
 | :--- | :--- | :--- | :--- |
-| **Super Admin** | `admin@petmart.com`<br>`+8801700000000` | `password123` | Full access to Admin Panel (`/admin`) & API |
-| **Verified Seller** | `seller@petmart.com`<br>`+8801711111111` | `password123` | Seller Dashboard, Post Listings, Verified Badge |
-| **Buyer / Customer** | `buyer@petmart.com`<br>`+8801722222222` | `password123` | Browse, Inquiries, Wishlist, Reviews |
+| **Super Admin** | `admin@petmart.com`<br>`+8801700000000` | `SEED_ADMIN_PASSWORD` | Full access to Admin Panel (`/admin`) & API |
+| **Verified Seller** | `seller@petmart.com`<br>`+8801711111111` | `SEED_DEMO_PASSWORD` | Seller Dashboard, Post Listings, Verified Badge |
+| **Buyer / Customer** | `buyer@petmart.com`<br>`+8801722222222` | `SEED_DEMO_PASSWORD` | Browse, Inquiries, Wishlist, Reviews |
 
 > **Note**: Admin login via web session is available at `/login`. Seller and Buyer accounts authenticate via the React Frontend or REST API `/api/v1/auth/login`.
 

@@ -14,6 +14,7 @@
         </div>
 
         <div class="pm-topbar-actions">
+            <site-switcher></site-switcher>
             <notification-bell></notification-bell>
             <a v-if="frontendUrl" :href="frontendUrl" target="_blank" rel="noopener" class="pm-icon-btn d-none d-sm-inline-grid" title="Open the customer site">
                 <i class="fa-solid fa-arrow-up-right-from-square"></i>
@@ -52,10 +53,11 @@
 
 <script>
 import NotificationBell from "../../components/notificationBell";
+import SiteSwitcher from "../../components/siteSwitcher";
 
 export default {
     name: "topNavBar",
-    components: { NotificationBell },
+    components: { NotificationBell, SiteSwitcher },
     computed: {
         user() {
             return (this.Config && this.Config.user) || {};
@@ -78,7 +80,9 @@ export default {
         },
         section() {
             const p = this.$route.path;
-            if (p.startsWith('/admin/marketplace')) return 'Marketplace';
+            if (p.startsWith('/admin/pet-mart')) return 'PetMart';
+            if (p.startsWith('/admin/matrimony')) return 'Matrimony';
+            if (p.startsWith('/admin/content')) return 'Website content';
             if (/\/admin\/(users|module|role|role_permissions)/.test(p)) return 'Access control';
             if (p.startsWith('/admin/general_setting') || p.startsWith('/admin/locations')) return 'Settings';
             return '';

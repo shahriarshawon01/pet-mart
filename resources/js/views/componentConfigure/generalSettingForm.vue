@@ -329,6 +329,10 @@ export default {
         errorMessage(err, fallback) {
             return this.httpErrorMessage(err, fallback);
         },
+        onSiteChanged() {
+            if (this.dirtyCount) this.$toastr('warning', 'Unsaved changes were discarded when you switched website.', 'Settings');
+            this.load();
+        },
         load() {
             this.loading = true;
             this.loadError = '';
@@ -446,10 +450,12 @@ export default {
     },
     mounted() {
         window.addEventListener('beforeunload', this.warnUnsaved);
+        window.addEventListener('pm:site-changed', this.onSiteChanged);
         this.load();
     },
     beforeDestroy() {
         window.removeEventListener('beforeunload', this.warnUnsaved);
+        window.removeEventListener('pm:site-changed', this.onSiteChanged);
     },
 };
 </script>
