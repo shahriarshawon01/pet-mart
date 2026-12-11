@@ -101,13 +101,13 @@ Conventions:
 ### 2.2 Frontend layout
 
 ```
-apps/
-  pet-web/          (existing frontend/, React + Vite, JS → migrate to TS gradually)
-  matrimony-web/    (new, React + Vite + TypeScript + Tailwind)
-packages/
-  ui/               (shared Tailwind components: Button, Input, Modal, PhoneInput, LocationPicker, Pagination…)
-  api-client/       (typed client generated from the OpenAPI spec, auth/token handling)
-  config/           (shared Tailwind preset, ESLint, tsconfig)
+frontend/
+  petmart/          (PetMart customer site, React + Vite, JS → migrate to TS gradually)
+  matrimony/        (Matrimony customer site, React + Vite + TypeScript + Tailwind)
+  packages/         (planned)
+    ui/             (shared Tailwind components: Button, Input, Modal, PhoneInput, LocationPicker, Pagination…)
+    api-client/     (typed client generated from the OpenAPI spec, auth/token handling)
+    config/         (shared Tailwind preset, ESLint, tsconfig)
 ```
 Use an npm/pnpm workspace so both apps share `ui` and `api-client`. Each app has its own theme and brand through the Tailwind preset.
 
@@ -216,7 +216,7 @@ Checked: `Dockerfile`, `docker-compose.yml`, `docker/startup.sh`, `docker/nginx.
 4. **`Dockerfile`, `docker-compose.yml` and `docker/` are in `.gitignore`.** The team and CI never get them. Commit them, with no secrets inside.
 5. **No `php artisan storage:link`, and no volume for `storage/app`.** Uploaded photos 404, and all uploads are lost when the container is recreated. Add a named volume (or move uploads to S3/R2).
 6. **No queue worker or scheduler.** `listings:prune`, `sanctum:prune-expired` and any queued SMS never run. Add `queue:work` and `schedule:work` programs to `supervisord.conf` (or separate containers).
-7. **The React customer site (`frontend/`) is not built or served** by any image. Add a build stage and serve it from its own nginx server block or container per subdomain.
+7. **The React customer site (now `frontend/petmart/`) is not built or served** by any image. Add a build stage and serve it from its own nginx server block or container per subdomain.
 8. **GD has no WebP support and `exif` is not installed.** WebP uploads, which the API accepts, fail with "image could not be read", and phone photos are not auto-rotated. Add `libwebp-dev` with `--with-webp`, plus the `exif` extension.
 
 ### Should fix
@@ -261,7 +261,7 @@ Each phase ends with passing tests and a short demo. Commit per phase on a featu
 - [ ] `audit_logs` + logging of admin writes
 - [ ] Domain setup: subdomains, CORS per origin, admin session domain, TLS
 - [ ] OpenAPI generation (Scribe) and a typed `api-client` package
-- [ ] Frontend workspace (`apps/`, `packages/ui`, `packages/api-client`)
+- [ ] Frontend workspace (`frontend/`, `frontend/packages/ui`, `frontend/packages/api-client`)
 
 ### Phase 3: Billing core (reused by all sites)
 - [ ] `payment_methods`, `plans`, `features`, `plan_features`, `orders`, `payments`, `subscriptions`, `subscription_quotas`, `entitlement_usages`
@@ -303,7 +303,7 @@ Each phase ends with passing tests and a short demo. Commit per phase on a featu
 - [ ] Reports and blocks; plans and payment methods CRUD; subscriptions (grant/extend with audit)
 - [ ] Dashboard: per-site cards, revenue, pending queues
 
-### Phase 8: Matrimony frontend (`apps/matrimony-web`)
+### Phase 8: Matrimony frontend (`frontend/matrimony`)
 - [ ] **Fully responsive, mobile-first** (360px → 1440px), Bangla/English, PWA
 - [ ] Pages: landing (hero + quick search + how it works + plans + trust/safety), login/OTP, register wizard, search with filter drawer (mobile) / sidebar (desktop), profile card grid, profile detail with locked contact section, plans and compare, payment modal (method tabs, copyable account numbers, amount, TrxID, screenshot preview, "Pending verification" state), my profile, my plan with quota bars, interests (received/sent), contact requests, shortlist, blocked, messages, settings, verification, help/FAQ/terms/privacy/safety
 - [ ] Empty, loading and error states on every page; skeleton loaders
@@ -339,7 +339,7 @@ Each phase ends with passing tests and a short demo. Commit per phase on a featu
 3. Prefix tables (`xyz_`), own DB connection name, no foreign keys to other modules
 4. Permissions prefixed `xyz.*`; admin menu group
 5. Reuse core: auth, media, billing/plans, notifications, locations, settings
-6. New app in `apps/xyz-web` using `packages/ui` and `packages/api-client`
+6. New app in `frontend/xyz` using `frontend/packages/ui` and `frontend/packages/api-client`
 
 ---
 
@@ -423,7 +423,7 @@ Before any code: **design pass**. Wireframes for the member flows and admin queu
 - [ ] Reports and exports: revenue, sign-ups, conversion (profile → payment), CSV export **(added)**
 - [ ] Later (P11): consultants, schedules, appointments calendar, leads pipeline
 
-### 7.3 Customer UI (`apps/matrimony-web`)
+### 7.3 Customer UI (`frontend/matrimony`)
 
 Standards for every screen: **fully responsive and mobile-first (360px → 1440px)**, Bangla/English, Tailwind + shared `packages/ui`, loading skeletons, empty and error states, accessible forms, PWA.
 

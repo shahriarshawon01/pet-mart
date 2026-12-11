@@ -11,14 +11,42 @@
 
 **PetMart** is a comprehensive, full-stack pet marketplace and classifieds platform designed for buying, selling, adopting, and rehoming pets, as well as trading pet food, accessories, and supplies across Bangladesh.
 
-It features a modern dual-frontend architecture:
-1. **Customer & Seller Marketplace (React 18 + Vite SPA)**: A high-performance, mobile-responsive portal for customers to search, filter by dynamic attributes, chat with sellers, bookmark listings, and post advertisements.
-2. **Admin Moderation & Control Panel (Laravel + Vue 2 SPA)**: An administrative suite with listing moderation queues, seller verification badges, category dynamic attributes configuration, user management, and real-time analytics.
+The same Laravel app also runs a second website, **Matrimony** (marriage biodata with moderated profiles, consent-based contact sharing and paid plans). Both websites share one database, one API and one admin panel.
+
+The repository contains:
+1. **PetMart customer site** (`frontend/petmart`, React 18 + Vite): search, filter by dynamic attributes, inquiries to sellers, wishlist, posting listings.
+2. **Matrimony customer site** (`frontend/matrimony`, React 18 + TypeScript + Vite): OTP login, biodata, search, interests, contact requests, chat, plans. See [`frontend/matrimony/README.md`](frontend/matrimony/README.md).
+3. **Admin panel** (Laravel + Vue 2, served by Laravel at `/admin`): moderation queues for both websites, a website switcher, roles and permissions.
+4. **REST API** (Laravel 12): `/api/v1/*` for PetMart, `/api/v1/matrimony/*` for Matrimony, `/api/v1/admin/*` for the admin panel.
+
+### Where everything runs (local development)
+
+| What | Folder | Start command | URL |
+|---|---|---|---|
+| Laravel API + admin panel | project root | `php artisan serve --port=8000` | http://localhost:8000 (admin: http://localhost:8000/admin, login: `/login`) |
+| PetMart customer site | `frontend/petmart` | `npm run dev` | http://localhost:5173 |
+| Matrimony customer site | `frontend/matrimony` | `npm run dev` | http://localhost:5174 |
+| MySQL (Docker) | — | `docker-compose up -d` | `127.0.0.1:3309` |
+| Laravel in Docker (instead of `artisan serve`) | — | `docker-compose up -d` | http://localhost:8080 |
+| phpMyAdmin (Docker) | — | `docker-compose up -d` | http://localhost:8081 |
+
+In the admin panel, the switcher in the top bar chooses which website you work on (PetMart or Matrimony).
+
+### Production layout (planned)
+
+| Address (example) | Serves | Folder to deploy |
+|---|---|---|
+| `https://example.com` or `https://pet.example.com` | PetMart customer site | `frontend/petmart/dist` |
+| `https://biye.example.com` | Matrimony customer site | `frontend/matrimony/dist` |
+| `https://api.example.com` | Laravel API and admin panel (`/admin`) | project root, document root = `public/` |
+
+cPanel deployment guide and known issues: [`docs/DEPLOY_CPANEL.md`](docs/DEPLOY_CPANEL.md).
 
 ---
 
 ## 📑 Table of Contents
 
+- [Where everything runs](#where-everything-runs-local-development)
 - [Key Features](#-key-features)
   - [Marketplace & Buyer Experience](#1-marketplace--buyer-experience)
   - [Seller Experience](#2-seller-experience)
@@ -33,6 +61,7 @@ It features a modern dual-frontend architecture:
   - [Option B: Docker Compose Setup](#option-b-docker-compose-setup)
 - [Default Demo Credentials](#-default-demo-credentials)
 - [Environment Variables Guide](#-environment-variables-guide)
+- [Deploying to cPanel](docs/DEPLOY_CPANEL.md)
 - [Contributing](#-contributing)
 - [License](#-license)
 
@@ -135,7 +164,7 @@ flowchart TD
 - **Database**: MySQL 8.0 with Eloquent ORM, Foreign Key constraints, and Soft Deletes
 - **Utilities**: `maatwebsite/excel`, `mpdf/mpdf`, `simplesoftwareio/simple-qrcode`, `brian2694/laravel-toastr`
 
-### Customer Frontend (`/frontend`)
+### Customer Frontend (`/frontend/petmart`)
 - **Library**: [React 18](https://react.dev)
 - **Build Tool**: [Vite 6](https://vitejs.dev)
 - **Routing**: [React Router DOM v6](https://reactrouter.com)
@@ -204,15 +233,17 @@ pet-mart/
 │   ├── nginx.conf
 │   ├── startup.sh                   # Auto-migrates and seeds DB on boot
 │   └── supervisord.conf
-├── frontend/                        # Customer React 18 + Vite SPA
-│   ├── src/
-│   │   ├── components/              # Navbar, Footer, ProductCard, VerifiedBadge
-│   │   ├── context/                 # AuthContext
-│   │   ├── pages/                   # Home, Browse, Detail, CreateListing, Dashboard, etc.
-│   │   └── services/api.js          # Axios API client configured for Sanctum
-│   ├── index.html
-│   ├── package.json
-│   └── vite.config.js
+├── frontend/                        # Customer sites, one folder per website
+│   ├── matrimony/                   # Matrimony site: React 18 + TypeScript + Vite (port 5174)
+│   └── petmart/                     # PetMart site: React 18 + Vite SPA (port 5173)
+│       ├── src/
+│       │   ├── components/          # Navbar, Footer, ProductCard, VerifiedBadge
+│       │   ├── context/             # AuthContext
+│       │   ├── pages/               # Home, Browse, Detail, CreateListing, Dashboard, etc.
+│       │   └── services/api.js      # Axios API client configured for Sanctum
+│       ├── index.html
+│       ├── package.json
+│       └── vite.config.js
 ├── resources/
 │   ├── js/                          # Admin Panel Vue 2 SPA source files
 │   │   ├── routes/index.js          # Admin route map
@@ -380,18 +411,25 @@ php artisan serve --port=8000
 Backend API will be accessible at: `http://localhost:8000`  
 Admin Login Page: `http://localhost:8000/login`
 
-#### 5. Frontend Setup (React 18 Customer Portal)
-Open a new terminal window:
+#### 5. Customer Sites (React)
+Open a new terminal for each site.
+
+**PetMart**
 ```bash
-cd frontend
-
-# Install React dependencies
-npm install
-
-# Start Vite development server
+cd frontend/petmart
+cp .env.example .env   # first time only (API = http://localhost:8000/api/v1)
+npm install            # first time only
 npm run dev
 ```
-Marketplace web application will be live at: **`http://localhost:5173`**
+PetMart is live at **`http://localhost:5173`**.
+
+**Matrimony**
+```bash
+cd frontend/matrimony
+npm install            # first time only
+npm run dev
+```
+Matrimony is live at **`http://localhost:5174`**. No `.env` is needed: Vite forwards `/api` to `http://127.0.0.1:8000`. The SMS login code is written to `storage/logs/laravel.log` (no SMS gateway yet). Details: [`frontend/matrimony/README.md`](frontend/matrimony/README.md).
 
 ---
 
@@ -413,16 +451,14 @@ The containerized setup automatically:
 
 #### Container Access Endpoints:
 - **Application & Admin Panel**: [http://localhost:8080](http://localhost:8080)
-- **phpMyAdmin**: [http://localhost:8081](http://localhost:8081) *(User: `root`, Password: `secret`)*
+- **phpMyAdmin**: [http://localhost:8081](http://localhost:8081) *(user and password: the values you set in `.env.docker.db`)*
 - **MySQL Direct Port**: `localhost:3309`
 
-To run the React Customer Frontend alongside Docker:
+To run the customer sites alongside Docker:
 ```bash
-cd frontend
-npm install
-npm run dev
+cd frontend/petmart && npm install && npm run dev        # set VITE_API_BASE_URL=http://localhost:8080/api/v1 in frontend/petmart/.env
+cd frontend/matrimony && npm install && VITE_DEV_API_TARGET=http://localhost:8080 npm run dev
 ```
-*(Ensure `frontend/.env` points `VITE_API_BASE_URL=http://localhost:8080/api/v1`)*
 
 To stop all containers:
 ```bash
@@ -463,15 +499,23 @@ DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_DATABASE=pet_mart_db
 DB_USERNAME=root
-DB_PASSWORD=secret
+DB_PASSWORD=your_password
+
+# Customer sites allowed to call the API (comma separated, exact origins)
+FRONTEND_URL=http://localhost:5173
+CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:5174
+
+# Local development only: every SMS login code is this value (ignored unless APP_ENV=local). Never set on a server.
+OTP_FIXED_CODE=
 
 # Session & Storage
 SESSION_DRIVER=file
 FILESYSTEM_DISK=public
 QUEUE_CONNECTION=sync
 
-# Frontend API Configuration (frontend/.env)
-VITE_API_BASE_URL=http://localhost:8000/api/v1
+# Customer site API addresses (in each site's own .env, fixed at build time)
+# frontend/petmart/.env:    VITE_API_BASE_URL=http://localhost:8000/api/v1
+# frontend/matrimony/.env:  VITE_API_BASE_URL=   (empty in development; https://api.example.com/api/v1/matrimony in production)
 ```
 
 ---
@@ -486,8 +530,9 @@ php artisan test
 # Run code styling check with Laravel Pint
 ./vendor/bin/pint --test
 
-# Run frontend linting
-cd frontend && npm run lint
+# Customer sites
+cd frontend/petmart && npm run lint
+cd frontend/matrimony && npm run typecheck
 ```
 
 ---
@@ -513,6 +558,3 @@ Distributed under the **MIT License**. See `LICENSE` for more information.
 <p align="center">
   Crafted with ❤️ for pet lovers and breeders.
 </p>
-# pet-mart
-# pet-mart
-# pet-mart

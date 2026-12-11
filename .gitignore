@@ -1,4 +1,7 @@
 /node_modules
+# Customer sites (frontend/petmart, frontend/matrimony): dependencies and build output are never committed
+**/node_modules
+/frontend/*/dist
 /public/hot
 /public/storage
 /storage/*.key

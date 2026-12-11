@@ -8,7 +8,7 @@ return [
     'debug' => (bool) env('APP_DEBUG', false),
     'url' => env('APP_URL', 'http://localhost'),
 
-    // Customer site (React, frontend/). Used for "View on site" links in the admin panel.
+    // PetMart customer site (React, frontend/petmart). Used for "View on site" links in the admin panel.
     'frontend_url' => rtrim(env('FRONTEND_URL', 'http://localhost:5173'), '/'),
 
     /*

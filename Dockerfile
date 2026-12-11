@@ -20,9 +20,9 @@ RUN npm run prod
 # ----------------------------------
 FROM node:20-alpine AS pet-web-build
 WORKDIR /app
-COPY frontend/package*.json ./
+COPY frontend/petmart/package*.json ./
 RUN npm ci
-COPY frontend/ ./
+COPY frontend/petmart/ ./
 # Baked into the JS bundle at build time. Set it to the public API URL of each environment.
 ARG VITE_API_BASE_URL=http://localhost:8080/api/v1
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
