@@ -40,6 +40,8 @@ In the admin panel, the switcher in the top bar chooses which website you work o
 | `https://matrimonial.example.com` | Matrimonial customer site | `frontend/matrimony/dist` |
 | `https://api.example.com` | Laravel API and admin panel (`/admin`) | project root, document root = `public/` |
 
+Launch plan, open decisions and day-one admin data: [`docs/GO_LIVE_PLAN.md`](docs/GO_LIVE_PLAN.md).
+
 cPanel deployment: step-by-step runbook in [`.claude/skills/cpanel-deploy/SKILL.md`](.claude/skills/cpanel-deploy/SKILL.md) (in Claude Code: `/cpanel-deploy`); background and known issues in [`docs/DEPLOY_CPANEL.md`](docs/DEPLOY_CPANEL.md).
 
 ---

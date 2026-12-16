@@ -1,0 +1,71 @@
+# Go-live plan
+
+Status on 17 December 2026: all work is on `main` (merge commit `22bbb0e`, pushed to `origin`). First upload to cPanel is planned for **18 December 2026**.
+
+How to deploy: follow [`.claude/skills/cpanel-deploy/SKILL.md`](../.claude/skills/cpanel-deploy/SKILL.md) step by step (in Claude Code: `/cpanel-deploy`). This page lists what is specific to this launch: the open decision, the data to enter, and what is deliberately left for later.
+
+---
+
+## 1. Decision needed before deploying: launching without an SMS gateway
+
+The SMS gateway will be bought later, after checking whether the market responds. Until then:
+
+| Site | Without SMS |
+|---|---|
+| Pet Hub | Works: register and log in with phone + password. Only "Forgot password" fails (no code is sent), and admin has no member password reset today, so such members must register again with another number or wait for SMS. |
+| Matrimonial | **Login does not work.** Login is OTP only; the site says "code sent" but no SMS goes out. |
+
+`OTP_FIXED_CODE` is **not** an option on the server: it would let anyone log in as any member, and the code ignores it unless `APP_ENV=local`.
+
+Options for Matrimonial until the SMS gateway exists:
+
+| Option | What it means | Work needed | Risk |
+|---|---|---|---|
+| **A. Pet Hub first** | Upload both, but announce only Pet Hub. Matrimonial stays unannounced (or shows "coming soon") until SMS is bought. | None | None; Matrimonial market is not tested yet |
+| **B. Password login for Matrimonial** | Members register with phone + password, like Pet Hub. Phone numbers are not verified until SMS is added; NID verification and admin approval of every biodata still apply. | Backend + login page change, tests (about half a day) | Fake or mistyped numbers; must add OTP verification when SMS arrives |
+| C. Email code | Send the login code by email through cPanel mail. | Mail setup + code change | Many members may not use email; mail may land in spam |
+
+Recommendation: **A** if the goal is to launch tomorrow without new code; **B** if Matrimonial itself is what needs market testing.
+
+Decision: _____ (fill in before deploying)
+
+## 2. Before deploying (on your computer)
+
+- [ ] `git checkout main && git pull`; `git status` clean.
+- [ ] `php artisan test` passes (108 tests on 17 December 2026).
+- [ ] Domains decided for: API/admin, Pet Hub, Matrimonial (replace `example.com` in the runbook).
+- [ ] cPanel login, Terminal/SSH access and the MySQL password ready in a password manager (never in chat or files).
+- [ ] Builds made with the real API address (runbook step 1).
+
+## 3. Deploy
+
+Runbook steps 1–12. Points that are easy to miss:
+
+- Laravel code outside `public_html`; `api` domain document root = `platform/public`.
+- `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `OTP_FIXED_CODE` empty, `CORS_ALLOWED_ORIGINS` with both site addresses.
+- `php artisan key:generate` only once, ever.
+- `db:seed` prints the super admin password once if `SEED_ADMIN_PASSWORD` is empty. Login is `admin@petmart.com`.
+- Upload `dist/.htaccess` (show hidden files).
+- Cron job every minute.
+
+## 4. Enter real data in admin (day one)
+
+- [ ] Change the super admin password; remove `SEED_*` passwords from `.env`; `php artisan config:cache`.
+- [ ] **General settings, for each website** (use the "You are editing" box): site name, homepage text, contact phone (**11-digit mobile number**), email, footer text, social links (Facebook, LinkedIn, YouTube, Instagram, WhatsApp; leave empty to hide).
+- [ ] **Plans & payment methods** (Matrimonial): real plan prices, durations and profile-view quotas (seeded: Basic 20, Standard 60, Premium 150).
+- [ ] **bKash, Nagad, Rocket numbers**: seeded with `01641959086`; replace with the real merchant/personal numbers or turn off unused methods.
+- [ ] **Staff roles**: for every role tick the permissions **and** the website menu group (Pet Hub, Matrimonial). Without the menu group the role gets 403 on that website.
+
+## 5. Left for later (not blockers for a market test)
+
+| Item | When | Note |
+|---|---|---|
+| SMS gateway | After the market test | Implement a driver for `App\Services\Sms\SmsSender`, bind it in `AppServiceProvider`. Enables Matrimonial OTP and Pet Hub "Forgot password". If option B was chosen, add phone verification at the same time. |
+| Terms and privacy pages | Before taking real Matrimonial members (personal data, NID) | Have a lawyer write them; bump `MATRIMONY_TERMS_VERSION`. |
+| Unused permissions | Any time | `matrimony_catalog_delete`, `matrimony_consultant_delete` exist but no route uses them. |
+| Pint style | Any time | 85 older PHP files fail `pint --test`; reformat in a separate commit. |
+
+## 6. After launch
+
+- Run the phone test checklist (runbook step 11) on Pet Hub, and on Matrimonial once login works.
+- Daily backups of the database and `storage/app` (runbook step 12).
