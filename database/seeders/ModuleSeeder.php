@@ -12,10 +12,8 @@ class ModuleSeeder extends Seeder
 {
     public function run()
     {
-        Module::truncate();
-        Permission::truncate();
-        RolePermission::truncate();
-        RoleModules::truncate();
+        // Idempotent: safe to run again after adding modules. Existing rows are updated by name and
+        // existing role grants are kept (it used to truncate, which wiped every role's permissions).
 
         $modules = [
             [
@@ -26,20 +24,30 @@ class ModuleSeeder extends Seeder
                 'permissions'  => ['view'],
             ],
             [
-                'display_name' => 'Marketplace',
-                'name'         => 'marketplace',
+                'display_name' => 'Pet Hub',
+                'name'         => 'marketplace', // internal key: permission names stay marketplace_*
                 'link'         => '#',
                 'icon'         => 'fa-store',
                 'permissions'  => ['show'],
                 'submenus'     => [
-                    ['display_name' => 'Listing moderation', 'name' => 'moderation', 'link' => '/admin/marketplace/moderation', 'icon' => 'fa-clipboard-check', 'permissions' => ['view', 'approve', 'reject', 'feature']],
-                    ['display_name' => 'All listings', 'name' => 'listing', 'link' => '/admin/marketplace/listings', 'icon' => 'fa-list', 'permissions' => ['view', 'delete']],
-                    ['display_name' => 'Reports', 'name' => 'report', 'link' => '/admin/marketplace/reports', 'icon' => 'fa-flag', 'permissions' => ['view', 'resolve', 'dismiss']],
-                    ['display_name' => 'Inquiries', 'name' => 'inquiry', 'link' => '/admin/marketplace/inquiries', 'icon' => 'fa-comments', 'permissions' => ['view', 'update', 'delete']],
-                    ['display_name' => 'Contact messages', 'name' => 'contact_message', 'link' => '/admin/marketplace/messages', 'icon' => 'fa-envelope-open-text', 'permissions' => ['view', 'update', 'delete']],
-                    ['display_name' => 'Members', 'name' => 'user', 'link' => '/admin/marketplace/members', 'icon' => 'fa-users', 'permissions' => ['view', 'verify', 'update', 'delete']],
-                    ['display_name' => 'Categories', 'name' => 'category', 'link' => '/admin/marketplace/categories', 'icon' => 'fa-layer-group', 'permissions' => ['view', 'add', 'update', 'delete']],
-                    ['display_name' => 'Banners', 'name' => 'banner', 'link' => '/admin/marketplace/banners', 'icon' => 'fa-image', 'permissions' => ['view', 'add', 'update', 'delete']],
+                    ['display_name' => 'Listing moderation', 'name' => 'moderation', 'link' => '/admin/pet-mart/moderation', 'icon' => 'fa-clipboard-check', 'permissions' => ['view', 'approve', 'reject', 'feature']],
+                    ['display_name' => 'All listings', 'name' => 'listing', 'link' => '/admin/pet-mart/listings', 'icon' => 'fa-list', 'permissions' => ['view', 'delete']],
+                    ['display_name' => 'Reports', 'name' => 'report', 'link' => '/admin/pet-mart/reports', 'icon' => 'fa-flag', 'permissions' => ['view', 'resolve', 'dismiss']],
+                    ['display_name' => 'Inquiries', 'name' => 'inquiry', 'link' => '/admin/pet-mart/inquiries', 'icon' => 'fa-comments', 'permissions' => ['view', 'update', 'delete']],
+                    ['display_name' => 'Members', 'name' => 'user', 'link' => '/admin/pet-mart/members', 'icon' => 'fa-users', 'permissions' => ['view', 'verify', 'update', 'delete']],
+                    ['display_name' => 'Categories', 'name' => 'category', 'link' => '/admin/pet-mart/categories', 'icon' => 'fa-layer-group', 'permissions' => ['view', 'add', 'update', 'delete']],
+                ],
+            ],
+            [
+                // Shared by every website: shows the data of the website selected in the admin top bar.
+                'display_name' => 'Website content',
+                'name'         => 'website_content',
+                'link'         => '#',
+                'icon'         => 'fa-globe',
+                'permissions'  => ['show'],
+                'submenus'     => [
+                    ['display_name' => 'Banners', 'name' => 'banner', 'link' => '/admin/content/banners', 'icon' => 'fa-image', 'permissions' => ['view', 'add', 'update', 'delete']],
+                    ['display_name' => 'Contact messages', 'name' => 'contact_message', 'link' => '/admin/content/messages', 'icon' => 'fa-envelope-open-text', 'permissions' => ['view', 'update', 'delete']],
                 ],
             ],
             [
@@ -64,6 +72,32 @@ class ModuleSeeder extends Seeder
                 'submenus'     => [
                     ['display_name' => 'Locations', 'name' => 'location', 'link' => '/admin/locations', 'icon' => 'fa-map-location-dot', 'permissions' => ['view', 'add', 'update', 'delete']],
                     ['display_name' => 'General settings', 'name' => 'general_setting', 'link' => '/admin/general_setting', 'icon' => 'fa-sliders', 'permissions' => ['view', 'update']],
+                ],
+            ],
+            // Matrimony site. Admin API: /api/v1/admin/matrimony/* (app/Modules/Matrimony/routes/admin.php)
+            [
+                'display_name' => 'Matrimony',
+                'name'         => 'matrimony',
+                'link'         => '#',
+                'icon'         => 'fa-ring',
+                'permissions'  => ['show'],
+                'submenus'     => [
+                    ['display_name' => 'Dashboard', 'name' => 'matrimony_dashboard', 'link' => '/admin/matrimony/dashboard', 'icon' => 'fa-chart-line', 'permissions' => ['view']],
+                    ['display_name' => 'Profiles', 'name' => 'matrimony_profile', 'link' => '/admin/matrimony/profiles', 'icon' => 'fa-id-card', 'permissions' => ['view', 'add', 'update', 'approve', 'reject', 'suspend', 'delete']],
+                    ['display_name' => 'Photo verification', 'name' => 'matrimony_photo', 'link' => '/admin/matrimony/photos', 'icon' => 'fa-images', 'permissions' => ['view', 'approve', 'reject']],
+                    ['display_name' => 'NID verification', 'name' => 'matrimony_verification', 'link' => '/admin/matrimony/verifications', 'icon' => 'fa-user-check', 'permissions' => ['view', 'approve', 'reject']],
+                    ['display_name' => 'Payments', 'name' => 'matrimony_payment', 'link' => '/admin/matrimony/payments', 'icon' => 'fa-money-check-dollar', 'permissions' => ['view', 'approve', 'reject']],
+                    ['display_name' => 'Subscriptions', 'name' => 'matrimony_subscription', 'link' => '/admin/matrimony/subscriptions', 'icon' => 'fa-crown', 'permissions' => ['view', 'grant', 'extend', 'cancel']],
+                    ['display_name' => 'Contact requests', 'name' => 'matrimony_contact_request', 'link' => '/admin/matrimony/contact-requests', 'icon' => 'fa-address-book', 'permissions' => ['view', 'approve', 'decline']],
+                    ['display_name' => 'Reports', 'name' => 'matrimony_report', 'link' => '/admin/matrimony/reports', 'icon' => 'fa-flag', 'permissions' => ['view', 'resolve']],
+                    ['display_name' => 'Success stories', 'name' => 'matrimony_story', 'link' => '/admin/matrimony/stories', 'icon' => 'fa-heart', 'permissions' => ['view', 'approve', 'reject']],
+                    ['display_name' => 'Plans & payment methods', 'name' => 'matrimony_plan', 'link' => '/admin/matrimony/plans', 'icon' => 'fa-tags', 'permissions' => ['view', 'add', 'update', 'delete']],
+                    ['display_name' => 'Lists & questions', 'name' => 'matrimony_catalog', 'link' => '/admin/matrimony/catalog', 'icon' => 'fa-list-check', 'permissions' => ['view', 'add', 'update', 'delete']],
+                    ['display_name' => 'Consultants & appointments', 'name' => 'matrimony_consultant', 'link' => '/admin/matrimony/consultants', 'icon' => 'fa-user-tie', 'permissions' => ['view', 'add', 'update', 'delete']],
+                    ['display_name' => 'Leads', 'name' => 'matrimony_lead', 'link' => '/admin/matrimony/leads', 'icon' => 'fa-bullseye', 'permissions' => ['view', 'add', 'update']],
+                    ['display_name' => 'SMS templates', 'name' => 'matrimony_sms', 'link' => '/admin/matrimony/sms-templates', 'icon' => 'fa-comment-sms', 'permissions' => ['view', 'update']],
+                    ['display_name' => 'Account deletion', 'name' => 'matrimony_account', 'link' => '/admin/matrimony/deletion-requests', 'icon' => 'fa-user-xmark', 'permissions' => ['view', 'process']],
+                    ['display_name' => 'Audit log', 'name' => 'matrimony_audit', 'link' => '/admin/matrimony/audit', 'icon' => 'fa-clipboard-list', 'permissions' => ['view']],
                 ],
             ],
         ];
@@ -111,47 +145,45 @@ class ModuleSeeder extends Seeder
                 }
             }
         }
+
+        $this->carryOverWebsiteContent();
+    }
+
+    /** Roles that could open Banners or Contact messages keep them after the move into "Website content". */
+    private function carryOverWebsiteContent(): void
+    {
+        $group = Module::where('name', 'website_content')->first();
+        if (! $group) {
+            return;
+        }
+        $childIds = Module::whereIn('name', ['banner', 'contact_message'])->pluck('id');
+        $show = Permission::where('name', 'website_content_show')->first();
+        foreach (RoleModules::whereIn('module_id', $childIds)->pluck('role_id')->unique() as $roleId) {
+            $this->insertRoleModule($group->id, $roleId);
+            $show && $this->insertRolePermission($show->id, $roleId);
+        }
     }
 
     public function insertModule($data, $parent_id = 0)
     {
-        $module = new Module();
-        $module->fill($data);
-        $module->parent_id = $parent_id;
-        $module->save();
-
-        return $module;
+        return Module::updateOrCreate(['name' => $data['name']], $data + ['parent_id' => $parent_id]);
     }
 
     public function insertRoleModule($module_id, $role_id = 1)
     {
-        $role_module = new RoleModules();
-        $role_module->role_id = $role_id;
-        $role_module->module_id = $module_id;
-        $role_module->save();
-
-        return $role_module;
+        return RoleModules::firstOrCreate(['role_id' => $role_id, 'module_id' => $module_id]);
     }
 
     public function insertPermission($name, $permission, $display_name, $module_id)
     {
-        $new_name = $name . '_' . $permission;
-        $new_permission = new Permission();
-        $new_permission->module_id = $module_id;
-        $new_permission->name = $new_name;
-        $new_permission->display_name = $display_name . ' ' . str_replace('_', ' ', $permission);
-        $new_permission->save();
-
-        return $new_permission;
+        return Permission::updateOrCreate(
+            ['name' => $name . '_' . $permission],
+            ['module_id' => $module_id, 'display_name' => $display_name . ' ' . str_replace('_', ' ', $permission)]
+        );
     }
 
     public function insertRolePermission($permission_id, $role_id = 1)
     {
-        $role_module = new RolePermission();
-        $role_module->role_id = $role_id;
-        $role_module->permission_id = $permission_id;
-        $role_module->save();
-
-        return $role_module;
+        return RolePermission::firstOrCreate(['role_id' => $role_id, 'permission_id' => $permission_id]);
     }
 }

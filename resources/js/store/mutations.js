@@ -15,4 +15,8 @@ export const mutations = {
         try { localStorage.setItem('pm_sidebar_collapsed', value ? '1' : '0'); } catch (e) { /* storage unavailable */ }
     },
     sidebarOpen(state, value) { state.sidebarOpen = !!value; },
+    workspace(state, site) {
+        state.workspace = site === 'matrimony' ? 'matrimony' : 'pet';
+        try { localStorage.setItem('pm_admin_site', state.workspace); } catch (e) { /* storage unavailable */ }
+    },
 };

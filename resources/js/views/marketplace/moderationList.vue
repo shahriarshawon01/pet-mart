@@ -3,7 +3,7 @@
         <div class="pm-page-head">
             <div>
                 <h2>{{ isAll ? 'All listings' : 'Listing moderation' }}</h2>
-                <p>{{ isAll ? 'Every listing on PetMart, whatever its status. Filter, review, feature or delete.' : 'Every listing is checked here before it appears on the site.' }}</p>
+                <p>{{ isAll ? 'Every listing on Pet Hub, whatever its status. Filter, review, feature or delete.' : 'Every listing is checked here before it appears on the site.' }}</p>
             </div>
         </div>
 
@@ -305,7 +305,7 @@ export default {
                 'Photos are unclear or not of the actual animal/item.',
                 'Price or description is misleading.',
                 'Vaccination or health details are missing.',
-                'This breed/item is not allowed on PetMart.',
+                'This breed/item is not allowed on Pet Hub.',
                 'Duplicate listing.',
             ],
         };

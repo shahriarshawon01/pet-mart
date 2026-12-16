@@ -113,8 +113,9 @@ class AdminNotificationsTest extends TestCase
 
         $res = $this->getJson('/api/v1/admin/notifications')->assertOk();
         $this->assertSame(2, $res->json('result.unread_count'));
-        $this->assertSame($second->id, $res->json('result.data.0.product.id'));
-        $this->assertSame('pending', $res->json('result.data.0.product.status'));
+        $this->assertSame('pet', $res->json('result.data.0.site'));
+        $this->assertSame('pending', $res->json('result.data.0.status'));
+        $this->assertSame("/admin/pet-mart/moderation?listing={$second->id}", $res->json('result.data.0.link'));
 
         $this->getJson('/api/v1/admin/notifications/summary')->assertOk()->assertJsonPath('result.unread_count', 2);
 

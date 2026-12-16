@@ -101,13 +101,13 @@ Conventions:
 ### 2.2 Frontend layout
 
 ```
-apps/
-  pet-web/          (existing frontend/, React + Vite, JS → migrate to TS gradually)
-  matrimony-web/    (new, React + Vite + TypeScript + Tailwind)
-packages/
-  ui/               (shared Tailwind components: Button, Input, Modal, PhoneInput, LocationPicker, Pagination…)
-  api-client/       (typed client generated from the OpenAPI spec, auth/token handling)
-  config/           (shared Tailwind preset, ESLint, tsconfig)
+frontend/
+  petmart/          (PetMart customer site, React + Vite, JS → migrate to TS gradually)
+  matrimony/        (Matrimony customer site, React + Vite + TypeScript + Tailwind)
+  packages/         (planned)
+    ui/             (shared Tailwind components: Button, Input, Modal, PhoneInput, LocationPicker, Pagination…)
+    api-client/     (typed client generated from the OpenAPI spec, auth/token handling)
+    config/         (shared Tailwind preset, ESLint, tsconfig)
 ```
 Use an npm/pnpm workspace so both apps share `ui` and `api-client`. Each app has its own theme and brand through the Tailwind preset.
 
@@ -216,7 +216,7 @@ Checked: `Dockerfile`, `docker-compose.yml`, `docker/startup.sh`, `docker/nginx.
 4. **`Dockerfile`, `docker-compose.yml` and `docker/` are in `.gitignore`.** The team and CI never get them. Commit them, with no secrets inside.
 5. **No `php artisan storage:link`, and no volume for `storage/app`.** Uploaded photos 404, and all uploads are lost when the container is recreated. Add a named volume (or move uploads to S3/R2).
 6. **No queue worker or scheduler.** `listings:prune`, `sanctum:prune-expired` and any queued SMS never run. Add `queue:work` and `schedule:work` programs to `supervisord.conf` (or separate containers).
-7. **The React customer site (`frontend/`) is not built or served** by any image. Add a build stage and serve it from its own nginx server block or container per subdomain.
+7. **The React customer site (now `frontend/petmart/`) is not built or served** by any image. Add a build stage and serve it from its own nginx server block or container per subdomain.
 8. **GD has no WebP support and `exif` is not installed.** WebP uploads, which the API accepts, fail with "image could not be read", and phone photos are not auto-rotated. Add `libwebp-dev` with `--with-webp`, plus the `exif` extension.
 
 ### Should fix
@@ -261,7 +261,7 @@ Each phase ends with passing tests and a short demo. Commit per phase on a featu
 - [ ] `audit_logs` + logging of admin writes
 - [ ] Domain setup: subdomains, CORS per origin, admin session domain, TLS
 - [ ] OpenAPI generation (Scribe) and a typed `api-client` package
-- [ ] Frontend workspace (`apps/`, `packages/ui`, `packages/api-client`)
+- [ ] Frontend workspace (`frontend/`, `frontend/packages/ui`, `frontend/packages/api-client`)
 
 ### Phase 3: Billing core (reused by all sites)
 - [ ] `payment_methods`, `plans`, `features`, `plan_features`, `orders`, `payments`, `subscriptions`, `subscription_quotas`, `entitlement_usages`
@@ -303,7 +303,7 @@ Each phase ends with passing tests and a short demo. Commit per phase on a featu
 - [ ] Reports and blocks; plans and payment methods CRUD; subscriptions (grant/extend with audit)
 - [ ] Dashboard: per-site cards, revenue, pending queues
 
-### Phase 8: Matrimony frontend (`apps/matrimony-web`)
+### Phase 8: Matrimony frontend (`frontend/matrimony`)
 - [ ] **Fully responsive, mobile-first** (360px → 1440px), Bangla/English, PWA
 - [ ] Pages: landing (hero + quick search + how it works + plans + trust/safety), login/OTP, register wizard, search with filter drawer (mobile) / sidebar (desktop), profile card grid, profile detail with locked contact section, plans and compare, payment modal (method tabs, copyable account numbers, amount, TrxID, screenshot preview, "Pending verification" state), my profile, my plan with quota bars, interests (received/sent), contact requests, shortlist, blocked, messages, settings, verification, help/FAQ/terms/privacy/safety
 - [ ] Empty, loading and error states on every page; skeleton loaders
@@ -339,7 +339,7 @@ Each phase ends with passing tests and a short demo. Commit per phase on a featu
 3. Prefix tables (`xyz_`), own DB connection name, no foreign keys to other modules
 4. Permissions prefixed `xyz.*`; admin menu group
 5. Reuse core: auth, media, billing/plans, notifications, locations, settings
-6. New app in `apps/xyz-web` using `packages/ui` and `packages/api-client`
+6. New app in `frontend/xyz` using `frontend/packages/ui` and `frontend/packages/api-client`
 
 ---
 
@@ -352,3 +352,110 @@ Each phase ends with passing tests and a short demo. Commit per phase on a featu
 - Contact requests that admins approve or reject with notes
 - Payments: bKash recurring subscription, carrier billing (DCB) and bank deposit with a receipt image
 - Customer-support agent portal, and a multi-tenant white-label system (other businesses run branded copies). We do not need multi-tenancy now; the `sites` design leaves room for it.
+
+---
+
+## 7. Matrimony checklist by area (DB · Admin · UI)
+
+The full matrimony scope in one place, grouped by area. The phase numbers (P3–P11) refer to §5. Items marked **(added)** were missing from the first version of this roadmap.
+
+Before any code: **design pass**. Wireframes for the member flows and admin queues (Figma or similar), our own brand name, colours and logo, and Bangla copy. This takes about one week and avoids rebuilding screens later. **(added)**
+
+### 7.1 Database
+
+**Core tables (shared with other sites), P2–P3**
+- [ ] `sites`, `site_user` (membership and per-site ban)
+- [ ] `media` (private/public, sha256), `audit_logs`, `sms_logs`, `notifications`
+- [ ] `countries`; `locations` with an upazila level if needed
+- [ ] Billing: `payment_methods`, `plans`, `features`, `plan_features`, `orders`, `payments`, `subscriptions`, `subscription_quotas`, `entitlement_usages`
+- [ ] `notification_preferences` (user_id, site_id, channel, event, enabled) **(added)**
+- [ ] `consents` (user_id, site_id, document: terms/privacy, version, accepted_at, ip). This records proof that the user agreed to terms that allow sharing their biodata. **(added)**
+- [ ] `account_deletion_requests` (user_id, site_id, reason, status, processed_at) **(added)**
+- [ ] `sms_templates` (site_id, key, body_bn, body_en). Admins can edit wording without a deploy. **(added)**
+
+**Matrimony tables, P4** (columns in §3.2)
+- [ ] Lookups: `mat_religions`, `mat_education_levels`, `mat_occupations`, `mat_income_ranges`, `mat_report_reasons`
+- [ ] Optional `mat_castes` lookup, off by default. Caste filtering is socially sensitive; decide as a business. **(added)**
+- [ ] `mat_profiles` + `created_via` (self/admin/agent) and `managed_by` for profiles created by staff for offline clients **(added)**
+- [ ] `mat_profile_contacts` (encrypted), `mat_profile_addresses`, `mat_profile_educations`, `mat_family_members`
+- [ ] `mat_questions` + `mat_profile_answers` (admin-defined lifestyle/religious questions)
+- [ ] `mat_partner_preferences` + pivots `mat_pref_religions`, `mat_pref_marital_statuses`, `mat_pref_education_levels`, `mat_pref_locations`
+- [ ] `mat_profile_photos`, `mat_verifications`
+- [ ] `mat_profile_revisions` (profile_id, changes json, status, reviewed_by). Edits to an approved profile wait here for review, and the **live profile stays visible** instead of disappearing while it is re-checked. **(added)**
+- [ ] `mat_interests`, `mat_contact_requests`, `mat_shortlists`, `mat_blocks`, `mat_reports`, `mat_profile_views`
+- [ ] `mat_conversations`, `mat_messages`
+- [ ] `mat_saved_searches` (profile_id, name, filters json, alert_enabled) for "new matches" alerts **(added)**
+- [ ] `mat_success_stories` (couple profile ids nullable, title, story, photo media_id, consent_given, status, published_at). Both reference sites use these for trust. **(added)**
+- [ ] Later (P11): `mat_consultants`, `mat_consultant_schedules`, `mat_consultant_leaves`, `mat_appointments`, `mat_leads`
+- [ ] Indexes: (status, gender, birth_date), religion_id, marital_status, location; composite unique keys as listed
+- [ ] Seeders: lookups in Bangla + English, default plans, payment methods, questions, SMS templates, matrimony permissions and menus
+- [ ] Factories for every model (tests and demo data)
+
+### 7.2 Admin panel (matrimony section)
+
+**Access and setup**
+- [ ] Site switcher (Pet / Matrimony); menus and permissions prefixed `matrimony.*`
+- [ ] Roles: matrimony moderator, payment verifier, CS agent, consultant (each sees only its own queues)
+- [ ] Dashboard: new profiles, pending queues (profiles, photos, verifications, payments, contact requests, reports), revenue today/month, active subscriptions, expiring soon
+
+**Moderation queues (each: list, filters, detail drawer, approve/reject with a reason, audit log)**
+- [ ] Profile approvals, including **revision diff** (old vs new) for edited profiles
+- [ ] Photo approvals (bulk approve)
+- [ ] Verification: NID + selfie side by side via signed URLs; every view is logged
+- [ ] **Payment verification:** high-density table with user, plan, method, sender number, TrxID, amount, screenshot thumbnail, duplicate TrxID/screenshot warnings; approve/reject
+- [ ] Contact requests (admin-mediated approvals, notes)
+- [ ] Reports and blocks (warn, hide or suspend a profile)
+- [ ] Success story submissions (publish only with consent) **(added)**
+
+**Members**
+- [ ] Member list with search and filters; profile detail with history (payments, requests, reports, logins)
+- [ ] **Create or edit a profile on behalf of a client** (offline or assisted clients, CS agents) **(added)**
+- [ ] Suspend, ban per site, reset verification, grant or extend a subscription (audited)
+- [ ] Account deletion requests (process, anonymise) **(added)**
+- [ ] Impersonate a member for support, read-only and audited **(added)**
+
+**Catalogue and settings**
+- [ ] Lookup management (religions, education levels, occupations, income ranges, report reasons) **(added)**
+- [ ] Question builder for `mat_questions` (type, options, section, required) **(added)**
+- [ ] Plans and features matrix editor; payment methods (numbers shown to users, instructions)
+- [ ] SMS templates editor; broadcast SMS/push to segments (with rate limits) **(added)**
+- [ ] Banners and settings for the matrimony site (site-scoped)
+- [ ] Reports and exports: revenue, sign-ups, conversion (profile → payment), CSV export **(added)**
+- [ ] Later (P11): consultants, schedules, appointments calendar, leads pipeline
+
+### 7.3 Customer UI (`frontend/matrimony`)
+
+Standards for every screen: **fully responsive and mobile-first (360px → 1440px)**, Bangla/English, Tailwind + shared `packages/ui`, loading skeletons, empty and error states, accessible forms, PWA.
+
+**Public (no login)**
+- [ ] Landing: hero with quick search (looking for, age, religion, location), how it works, plans, safety and verification, success stories, FAQ, app install prompt
+- [ ] Search results for guests: blurred photos, limited fields, "log in to see more" **(added)**
+- [ ] Plans and compare table
+- [ ] Success stories page **(added)**
+- [ ] About, contact, FAQ, terms, privacy, refund policy, safety tips
+
+**Auth and onboarding**
+- [ ] Phone → OTP → set name and terms consent
+- [ ] Onboarding wizard (one step per screen on mobile, progress bar, save draft): basic info → address → education → family → lifestyle questions → partner preference → photos → submit
+- [ ] Verification prompt (NID + selfie), skippable but encouraged
+
+**Member area** (bottom navigation on mobile, sidebar on desktop)
+- [ ] Home: match suggestions, profile completeness, pending actions
+- [ ] Search: filter drawer (mobile) / sidebar (desktop), sort, saved searches **(added)**
+- [ ] Profile card grid; profile detail with sections, photo gallery, locked contact section, buttons for interest, shortlist, contact request, report and block
+- [ ] Contact request / unlock modal: uses a credit, or opens plans if none left; "Pending" and "Approved" states
+- [ ] Payment flow: choose plan → method tabs (bKash/Nagad/Rocket) with copyable number and exact amount → sender number, TrxID, screenshot with preview → "Pending verification" status page
+- [ ] Interests (received / sent / accepted), contact requests, shortlist, blocked list
+- [ ] Messages (conversation list + chat view)
+- [ ] My profile (view as others see it **(added)**, edit by section, photos, revision status)
+- [ ] My plan: remaining quotas as progress bars, expiry date, invoices
+- [ ] Notifications page + settings (per event and channel)
+- [ ] Settings: language, privacy (photo visibility, hide profile), change phone, **delete account** **(added)**
+- [ ] Submit a success story **(added)**
+
+### 7.4 Done criteria for the matrimony launch
+- [ ] Every API endpoint has a feature test, including policy tests for contact and photo privacy
+- [ ] Admin queues work end to end: sign-up → approval → payment → contact request → approval → contact shown
+- [ ] Every screen checked at 360px, 768px and 1280px in Chrome, Safari (iOS) and Samsung Internet
+- [ ] Lighthouse mobile ≥ 90 on the landing, search and profile pages
+- [ ] Security review (§5 Phase 12) passed; privacy policy and terms reviewed by a lawyer

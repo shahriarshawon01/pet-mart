@@ -1,0 +1,356 @@
+<?php
+
+namespace Tests\Feature\Matrimony;
+
+use App\Core\Audit\AuditLog;
+use App\Core\Billing\EntitlementService;
+use App\Core\Billing\PaymentMethod;
+use App\Core\Billing\Plan;
+use App\Core\Billing\SubscriptionService;
+use App\Core\Locations\Country;
+use App\Core\Sites\Site;
+use App\Models\Location;
+use App\Models\User;
+use App\Modules\Matrimony\Models\Block;
+use App\Modules\Matrimony\Models\EducationLevel;
+use App\Modules\Matrimony\Models\Profile;
+use App\Modules\Matrimony\Models\ProfileContact;
+use App\Modules\Matrimony\Models\ProfileRevision;
+use App\Modules\Matrimony\Models\Question;
+use App\Modules\Matrimony\Models\Religion;
+use App\Services\Sms\SmsSender;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
+use Tests\Support\FakeSms;
+use Tests\Support\MatrimonyFixtures;
+use Tests\TestCase;
+
+class MemberApiTest extends TestCase
+{
+    use DatabaseTransactions, MatrimonyFixtures;
+
+    private FakeSms $sms;
+
+    private string $api = '/api/v1/matrimony';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('public');
+        Storage::fake('local');
+        Cache::flush();
+        $this->sms = new FakeSms;
+        $this->app->instance(SmsSender::class, $this->sms);
+        // required questions would block submit in these tests
+        Question::query()->update(['is_required' => false]);
+    }
+
+    /** Each request authenticates from its own token (the test app would otherwise reuse the first user). */
+    public function json($method, $uri, array $data = [], array $headers = [], $options = 0)
+    {
+        $this->app['auth']->forgetGuards();
+
+        return parent::json($method, $uri, $data, $headers, $options);
+    }
+
+    private function tokenFor(User $user): array
+    {
+        return ['Authorization' => 'Bearer '.$user->createToken('matrimony', ['site:matrimony'])->plainTextToken];
+    }
+
+    private function member(array $profile = []): array
+    {
+        $this->useMatrimony();
+        $p = $this->makeProfile($profile);
+        ProfileContact::create(['profile_id' => $p->id, 'phone' => '+88017'.random_int(10000000, 99999999)]);
+
+        return [$p, $this->tokenFor($p->user)];
+    }
+
+    /** A profile's card as it appears in search for this viewer (no profile-view credit spent). */
+    private function cardOf(Profile $profile, array $headers = []): array
+    {
+        return collect($this->getJson("$this->api/profiles?per_page=50&sort=newest&gender={$profile->gender->value}", $headers)->assertOk()->json('data'))
+            ->firstWhere('code', $profile->profile_code);
+    }
+
+    private function grant(User $user, string $planCode): void
+    {
+        $this->useMatrimony();
+        app(SubscriptionService::class)->grant($user, Plan::where('code', $planCode)->firstOrFail(), $this->makeStaff(super: true));
+    }
+
+    public function test_otp_login_creates_account_with_consent_and_site_scoped_token(): void
+    {
+        $phone = '017'.random_int(10000000, 99999999);
+        $this->postJson("$this->api/auth/request-otp", ['phone' => $phone])->assertOk()->assertJsonPath('data.is_new', true);
+        $code = $this->sms->lastCodeFor('+88'.$phone);
+        $this->assertNotNull($code);
+
+        $this->postJson("$this->api/auth/request-otp", ['phone' => $phone])->assertStatus(429);
+        $this->postJson("$this->api/auth/verify-otp", ['phone' => $phone, 'code' => $code])->assertStatus(422)->assertJsonPath('code', 'TERMS_REQUIRED');
+
+        $token = $this->postJson("$this->api/auth/verify-otp", ['phone' => $phone, 'code' => $code, 'name' => 'Nusrat Jahan', 'accept_terms' => true])
+            ->assertOk()->assertJsonPath('data.has_profile', false)->json('data.token');
+
+        $user = User::where('phone', '+88'.$phone)->firstOrFail();
+        $this->assertTrue($user->sites()->where('key', 'matrimony')->exists());
+        $this->assertSame(2, \DB::table('consents')->where('user_id', $user->id)->count());
+        $this->getJson("$this->api/me", ['Authorization' => "Bearer $token"])->assertOk()->assertJsonPath('data.profile', null);
+
+        // the code cannot be used twice
+        $this->postJson("$this->api/auth/verify-otp", ['phone' => $phone, 'code' => $code])->assertStatus(422);
+    }
+
+    public function test_pet_tokens_and_banned_members_are_refused(): void
+    {
+        $user = $this->makeUser();
+        $this->getJson("$this->api/me", ['Authorization' => 'Bearer '.$user->createToken('auth_token')->plainTextToken])->assertUnauthorized();
+
+        [$p, $headers] = $this->member();
+        $p->user->sites()->updateExistingPivot(Site::byKey('matrimony')->id, ['status' => 'banned']);
+        $this->getJson("$this->api/me", $headers)->assertForbidden()->assertJsonPath('code', 'ACCOUNT_BLOCKED');
+    }
+
+    public function test_profile_wizard_submit_and_review_of_later_edits(): void
+    {
+        $user = $this->makeUser();
+        $h = $this->tokenFor($user);
+        $user->joinSite(Site::byKey('matrimony'));
+        $religion = Religion::value('id');
+
+        $basic = ['display_name' => 'Karim', 'created_for' => 'self', 'gender' => 'male', 'birth_date' => now()->subYears(20)->toDateString(), 'religion_id' => $religion, 'marital_status' => 'never_married'];
+        $this->postJson("$this->api/profile", $basic, $h)->assertStatus(422)->assertJsonValidationErrors('birth_date');
+
+        $basic['birth_date'] = now()->subYears(28)->toDateString();
+        $this->postJson("$this->api/profile", $basic, $h)->assertCreated()->assertJsonPath('data.status', 'draft');
+        $this->postJson("$this->api/profile/submit", [], $h)->assertStatus(422)->assertJsonValidationErrors('missing');
+
+        $country = Country::where('iso2', 'BD')->value('id');
+        $this->putJson("$this->api/profile/addresses", ['present' => ['country_id' => $country, 'location_id' => Location::value('id'), 'address_line' => 'House 1']], $h)->assertOk();
+        $this->putJson("$this->api/profile/contact", ['phone' => '+8801711000000', 'show_guardian_instead' => false], $h)->assertOk();
+        $this->putJson("$this->api/profile/educations", ['items' => [['education_level_id' => EducationLevel::value('id'), 'institution' => 'DU']]], $h)->assertOk();
+        $this->putJson("$this->api/profile/answers", ['answers' => ['smoking' => 'Maybe']], $h)->assertStatus(422);
+        $this->putJson("$this->api/profile/answers", ['answers' => ['smoking' => 'No']], $h)->assertOk()->assertJsonPath('data.answers.smoking', 'No');
+
+        $this->postJson("$this->api/profile/submit", [], $h)->assertOk()->assertJsonPath('data.status', 'pending');
+        $this->putJson("$this->api/profile/basic", $basic, $h)->assertStatus(423);
+
+        // after approval, a public edit goes to review and the live profile stays as it was
+        $profile = Profile::where('user_id', $user->id)->first();
+        $profile->update(['status' => 'active', 'approved_at' => now()]);
+        $edited = array_diff_key($basic, ['gender' => 1]) + ['about' => 'New about text'];
+        $this->putJson("$this->api/profile/basic", $edited, $h)->assertOk()->assertJsonPath('data.pending_revision.sections', ['basic']);
+        $this->assertNull($profile->fresh()->about);
+        $this->assertSame('New about text', ProfileRevision::where('profile_id', $profile->id)->first()->changes['basic']['about']);
+
+        // private sections apply at once
+        $this->putJson("$this->api/profile/preference", ['age_min' => 20, 'age_max' => 30, 'religion_ids' => [$religion], 'marital_statuses' => ['never_married']], $h)
+            ->assertOk()->assertJsonPath('data.preference.age_max', 30);
+    }
+
+    public function test_search_respects_gender_blocks_and_guest_limits(): void
+    {
+        [$viewer, $h] = $this->member(['gender' => 'male', 'display_name' => 'Viewer Man']);
+        [$woman] = $this->member(['gender' => 'female', 'display_name' => 'Ayesha Siddiqua']);
+        [$blocked] = $this->member(['gender' => 'female']);
+        [$man] = $this->member(['gender' => 'male']);
+        Block::create(['profile_id' => $blocked->id, 'target_profile_id' => $viewer->id]);
+
+        $codes = collect($this->getJson("$this->api/profiles?per_page=50&sort=newest", $h)->assertOk()->json('data'))->pluck('code');
+        $this->assertTrue($codes->contains($woman->profile_code));
+        $this->assertFalse($codes->contains($blocked->profile_code));
+        $this->assertFalse($codes->contains($man->profile_code));
+        $this->assertFalse($codes->contains($viewer->profile_code));
+
+        // guests see cards with initials only, and cannot open a profile
+        $guestCard = collect($this->getJson("$this->api/profiles?per_page=50&sort=newest&gender=female")->json('data'))->firstWhere('code', $woman->profile_code);
+        $this->assertSame('A. S.', $guestCard['name']);
+        $this->getJson("$this->api/profiles/{$woman->profile_code}")->assertStatus(401)->assertJsonPath('code', 'LOGIN_REQUIRED');
+
+        $this->getJson("$this->api/profiles/{$blocked->profile_code}", $h)->assertNotFound();
+    }
+
+    public function test_contact_needs_credit_and_owner_approval_and_is_audited(): void
+    {
+        [$man, $hm] = $this->member(['gender' => 'male']);
+        [$woman, $hw] = $this->member(['gender' => 'female', 'photo_visibility' => 'accepted']);
+        $woman->contact->update(['phone' => '+8801999888777']);
+
+        // free plan has no contact credits
+        $this->postJson("$this->api/profiles/{$woman->profile_code}/contact-request", [], $hm)->assertStatus(402)->assertJsonPath('code', 'QUOTA_EXCEEDED');
+
+        $this->grant($man->user, 'basic');
+        $detail = $this->getJson("$this->api/profiles/{$woman->profile_code}", $hm)->assertOk()->json('data');
+        $this->assertSame('locked', $detail['contact']['status']);
+        $this->assertNull($detail['contact']['details']);
+        $id = $this->postJson("$this->api/profiles/{$woman->profile_code}/contact-request", [], $hm)->assertCreated()->assertJsonPath('data.status', 'pending')->json('data.id');
+        $this->assertSame('pending', $this->getJson("$this->api/profiles/{$woman->profile_code}", $hm)->json('data.contact.status'));
+
+        // only the owner can decide, and only her own requests
+        $this->postJson("$this->api/contact-requests/$id/approve", [], $hm)->assertNotFound();
+        $this->postJson("$this->api/contact-requests/$id/approve", [], $hw)->assertOk()->assertJsonPath('data.status', 'approved');
+
+        $after = $this->getJson("$this->api/profiles/{$woman->profile_code}", $hm)->assertOk()->json('data');
+        $this->assertSame('+8801999888777', $after['contact']['details']['phone']);
+        $this->assertTrue($after['connected']);
+        $this->assertTrue(AuditLog::where('action', 'matrimony.contact.revealed')->where('subject_id', $woman->id)->exists());
+
+        // a second request to the same person costs nothing extra
+        $this->assertSame(1, app(EntitlementService::class)->summary($man->user)['contact_request']['used']);
+    }
+
+    public function test_interest_accept_then_chat_with_plan(): void
+    {
+        [$man, $hm] = $this->member(['gender' => 'male']);
+        [$woman, $hw] = $this->member(['gender' => 'female']);
+
+        $this->postJson("$this->api/profiles/{$woman->profile_code}/messages", ['body' => 'Hi'], $hm)->assertStatus(422);
+
+        $id = $this->postJson("$this->api/profiles/{$woman->profile_code}/interest", ['message' => 'Salam'], $hm)->assertCreated()->json('data.id');
+        $this->postJson("$this->api/profiles/{$woman->profile_code}/interest", [], $hm)->assertStatus(422);
+        $this->assertSame([$id], collect($this->getJson("$this->api/interests?box=received", $hw)->json('data'))->pluck('id')->all());
+        $this->postJson("$this->api/interests/$id/accept", [], $hw)->assertOk()->assertJsonPath('data.status', 'accepted');
+
+        // connected, but the free plan has no chat
+        $this->postJson("$this->api/profiles/{$woman->profile_code}/messages", ['body' => 'Hi'], $hm)->assertStatus(402);
+
+        $this->grant($man->user, 'basic');
+        $conversationId = $this->postJson("$this->api/profiles/{$woman->profile_code}/messages", ['body' => 'Assalamu alaikum'], $hm)->assertCreated()->json('data.conversation_id');
+
+        $list = $this->getJson("$this->api/conversations", $hw)->assertOk()->json('data');
+        $this->assertSame(1, $list[0]['unread']);
+        $messages = $this->getJson("$this->api/conversations/$conversationId/messages", $hw)->assertOk()->json('data');
+        $this->assertSame('Assalamu alaikum', $messages[0]['body']);
+        $this->assertSame(0, $this->getJson("$this->api/conversations", $hw)->json('data.0.unread'));
+
+        [$stranger, $hs] = $this->member(['gender' => 'female']);
+        $this->getJson("$this->api/conversations/$conversationId/messages", $hs)->assertNotFound();
+    }
+
+    public function test_phone_numbers_must_have_eleven_digits(): void
+    {
+        $this->postJson("$this->api/auth/request-otp", ['phone' => '0171234567'])->assertStatus(422)->assertJsonValidationErrors('phone');
+        $this->postJson("$this->api/auth/request-otp", ['phone' => '017123456789'])->assertStatus(422)->assertJsonValidationErrors('phone');
+
+        [$me, $h] = $this->member();
+        $this->putJson("$this->api/profile/contact", ['phone' => '1712345678'], $h)->assertStatus(422)->assertJsonValidationErrors('phone');
+        $this->putJson("$this->api/profile/contact", ['phone' => '01712345678', 'guardian_phone' => '0171'], $h)->assertStatus(422)->assertJsonValidationErrors('guardian_phone');
+        $this->putJson("$this->api/profile/contact", ['phone' => '+88 017-1234-5678'], $h)->assertOk();
+        $this->assertSame('01712345678', $me->refresh()->contact->phone, 'stored as 01XXXXXXXXX whatever the spacing');
+    }
+
+    public function test_photo_visibility_and_upload_rules(): void
+    {
+        [$man, $hm] = $this->member(['gender' => 'male']);
+        [$woman, $hw] = $this->member(['gender' => 'female', 'photo_visibility' => 'accepted']);
+
+        $photoId = $this->postJson("$this->api/profile/photos", ['photo' => UploadedFile::fake()->image('me.jpg', 600, 800)], $hw)
+            ->assertCreated()->assertJsonPath('data.status', 'pending')->json('data.id');
+        $woman->photos()->whereKey($photoId)->update(['status' => 'approved']);
+
+        $card = $this->cardOf($woman, $hm);
+        $this->assertNull($card['photo']);
+        $this->assertTrue($card['photo_locked']);
+        $this->assertSame('private', $card['photo_lock'], "the UI explains that the owner keeps photos for accepted interests");
+
+        // 'all' / 'members': still blurred for a free member, who gets only the 16 px preview
+        $woman->update(['photo_visibility' => 'all']);
+        $card = $this->cardOf($woman, $hm);
+        $this->assertNull($card['photo']);
+        $this->assertTrue($card['photo_locked']);
+        $this->assertStringStartsWith('data:image/jpeg;base64,', $card['photo_preview']);
+        $this->assertSame('plan', $card['photo_lock']);
+        $this->assertNull($this->cardOf($woman)['photo'], 'guests never see photos');
+        $this->assertSame('login', $this->cardOf($woman)['photo_lock']);
+
+        // a paid plan (view_photos) opens them
+        $this->grant($man->user, 'basic');
+        $card = $this->getJson("$this->api/profiles/{$woman->profile_code}", $hm)->assertOk()->json('data');
+        $this->assertNotNull($card['photo']);
+        $this->assertNotEmpty($card['photos']);
+        $this->assertFalse($card['photo_locked']);
+        $this->assertNull($card['photo_preview']);
+        $this->assertNull($card['photo_lock']);
+
+        // 'accepted' stays locked even on a paid plan, until the two are connected
+        $woman->update(['photo_visibility' => 'accepted']);
+        $this->assertNull($this->getJson("$this->api/profiles/{$woman->profile_code}", $hm)->json('data.photo'));
+    }
+
+    public function test_opening_profiles_needs_a_plan_and_spends_one_view_per_profile(): void
+    {
+        [$man, $hm] = $this->member(['gender' => 'male']);
+        $women = collect(range(1, 3))->map(fn () => $this->member(['gender' => 'female'])[0]);
+
+        // no plan: 402 with the feature, so the app can open the plans page
+        $this->getJson("$this->api/profiles/{$women[0]->profile_code}", $hm)->assertStatus(402)
+            ->assertJsonPath('code', 'QUOTA_EXCEEDED')->assertJsonPath('feature', 'profile_view');
+
+        // a plan with 2 views: two different profiles open, the same one again is free, a third is refused
+        $this->grant($man->user, 'basic');
+        $sub = app(\App\Core\Billing\SubscriptionService::class)->current($man->user);
+        $sub->quotas()->whereHas('feature', fn ($q) => $q->where('key', 'profile_view'))->update(['quota' => 2]);
+
+        $this->getJson("$this->api/profiles/{$women[0]->profile_code}", $hm)->assertOk();
+        $this->getJson("$this->api/profiles/{$women[1]->profile_code}", $hm)->assertOk();
+        $this->getJson("$this->api/profiles/{$women[0]->profile_code}", $hm)->assertOk();
+        $this->getJson("$this->api/profiles/{$women[2]->profile_code}", $hm)->assertStatus(402);
+        $this->assertSame(2, app(EntitlementService::class)->summary($man->user)['profile_view']['used']);
+
+        // someone who sent you an interest can always be opened, at no cost
+        $sender = $women[2];
+        \App\Modules\Matrimony\Models\Interest::create(['sender_profile_id' => $sender->id, 'receiver_profile_id' => $man->id, 'status' => 'pending']);
+        $this->getJson("$this->api/profiles/{$sender->profile_code}", $hm)->assertOk();
+
+        // own profile always opens; a member without biodata is asked to make one
+        $this->getJson("$this->api/profiles/{$man->profile_code}", $hm)->assertOk();
+        $noBio = $this->makeUser();
+        $this->getJson("$this->api/profiles/{$women[0]->profile_code}", $this->tokenFor($noBio))->assertStatus(403)->assertJsonPath('code', 'PROFILE_REQUIRED');
+    }
+
+    public function test_payment_without_screenshot_and_dev_otp_code(): void
+    {
+        [$man, $hm] = $this->member(['gender' => 'male']);
+        $this->useMatrimony();
+        $method = PaymentMethod::create(['key' => 'nagad_test', 'type' => 'manual', 'display_name' => 'Nagad', 'account_number' => '01XXXXXXXXX', 'is_active' => true]);
+        $this->postJson("$this->api/payments", [
+            'plan_id' => Plan::where('code', 'basic')->first()->id, 'payment_method_id' => $method->id,
+            'sender_number' => '01711111112', 'transaction_id' => 'NOSHOT1234',
+        ], $hm)->assertCreated();
+
+        // the fixed code is only ever sent back outside production-like environments (APP_ENV=local)
+        $this->assertArrayNotHasKey('dev_code', $this->postJson("$this->api/auth/request-otp", ['phone' => '01799999998'])->assertOk()->json('data'));
+    }
+
+    public function test_manual_payment_through_api(): void
+    {
+        [$man, $hm] = $this->member(['gender' => 'male']);
+        $this->useMatrimony();
+        $method = PaymentMethod::create(['key' => 'bkash_test', 'type' => 'manual', 'display_name' => 'bKash', 'account_number' => '01XXXXXXXXX', 'is_active' => true]);
+        $plan = Plan::where('code', 'basic')->first();
+
+        $listed = collect($this->getJson("$this->api/payment-methods", $hm)->json('data'))->keyBy('id');
+        $this->assertTrue($listed[$method->id]['available']);
+        $this->assertSame('01XXXXXXXXX', $listed[$method->id]['account_number']);
+
+        // an off method is still listed (members always see the options) but without its number, and cannot be used
+        $off = PaymentMethod::create(['key' => 'rocket_test', 'type' => 'manual', 'display_name' => 'Rocket', 'account_number' => '016419590861', 'is_active' => false]);
+        $row = collect($this->getJson("$this->api/payment-methods", $hm)->json('data'))->firstWhere('id', $off->id);
+        $this->assertFalse($row['available']);
+        $this->assertNull($row['account_number']);
+        $this->postJson("$this->api/payments", ['plan_id' => Plan::where('code', 'basic')->first()->id, 'payment_method_id' => $off->id,
+            'sender_number' => '01711111113', 'transaction_id' => 'OFFMETHOD1'], $hm)->assertStatus(422);
+
+        $res = $this->postJson("$this->api/payments", [
+            'plan_id' => $plan->id, 'payment_method_id' => $method->id, 'sender_number' => '01711111111',
+            'transaction_id' => 'ABC123XYZ9', 'screenshot' => UploadedFile::fake()->image('r.png', 400, 800),
+        ], $hm)->assertCreated();
+        $this->assertStringStartsWith('MATRIMONY-', $res->json('data.invoice_no'));
+
+        $this->assertSame('pending', $this->getJson("$this->api/orders", $hm)->json('data.0.status'));
+        $this->assertSame('free', $this->getJson("$this->api/subscription", $hm)->json('data.code'));
+    }
+}

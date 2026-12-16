@@ -14,6 +14,7 @@ import App from './App';
 import routes from './routes';
 import StoreData from './store';
 import BaseMixin from './mixins/base_mixin';
+import BdPhone from './directives/bdPhone';
 import HttpMixin from './mixins/http_mixin';
 import { initialize } from './helpers/general';
 
@@ -30,6 +31,7 @@ Vue.filter('truncate', function (value, limit) {
     return value.length <= limit ? value : value.substring(0, limit) + '…';
 });
 
+Vue.directive('bd-phone', BdPhone);
 Vue.mixin(BaseMixin);
 Vue.mixin(HttpMixin);
 

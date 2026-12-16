@@ -95,7 +95,7 @@
                 </div>
                 <div class="col-md-6">
                     <label class="form-label" for="u-phone">Mobile number <span class="req">*</span></label>
-                    <input id="u-phone" v-model="form.phone" class="form-control" inputmode="tel" maxlength="20" placeholder="01XXXXXXXXX" :class="{ 'is-invalid': errors.phone }">
+                    <input id="u-phone" v-model="form.phone" v-bd-phone class="form-control" :class="{ 'is-invalid': errors.phone }">
                     <span v-if="errors.phone" class="error_message">{{ errors.phone }}</span>
                 </div>
                 <div class="col-md-6">
@@ -171,7 +171,7 @@ export default {
             const e = {};
             if (!this.form.name.trim()) e.name = 'Name is required.';
             if (!/^\S+@\S+\.\S+$/.test(this.form.email)) e.email = 'Enter a valid email address.';
-            if (!this.form.phone.trim()) e.phone = 'Mobile number is required.';
+            if (this.bdPhoneError(this.form.phone)) e.phone = this.bdPhoneError(this.form.phone);
             if (!this.form.role_id) e.role_id = 'Choose a role.';
             if (!this.editingId || this.form.password) {
                 if (this.form.password.length < 8) e.password = 'Use at least 8 characters.';

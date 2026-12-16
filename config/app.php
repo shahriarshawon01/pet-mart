@@ -8,8 +8,15 @@ return [
     'debug' => (bool) env('APP_DEBUG', false),
     'url' => env('APP_URL', 'http://localhost'),
 
-    // Customer site (React, frontend/). Used for "View on site" links in the admin panel.
+    // PetMart customer site (React, frontend/petmart). Used for "View on site" links in the admin panel.
     'frontend_url' => rtrim(env('FRONTEND_URL', 'http://localhost:5173'), '/'),
+
+    /*
+    | Passwords for accounts created by AdminUserSeeder. When empty, the seeder makes a random
+    | password and prints it once. Demo seller/buyer accounts are never seeded in production.
+    */
+    'seed_admin_password' => env('SEED_ADMIN_PASSWORD'),
+    'seed_demo_password'  => env('SEED_DEMO_PASSWORD'),
 
     'asset_url' => env('ASSET_URL'),
 
@@ -51,6 +58,8 @@ return [
         Illuminate\View\ViewServiceProvider::class,
 
         App\Providers\AppServiceProvider::class,
+        App\Core\CoreServiceProvider::class,
+        App\Modules\Matrimony\MatrimonyServiceProvider::class,
     ],
 
     'aliases' => Facade::defaultAliases()->toArray(),

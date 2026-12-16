@@ -3,7 +3,7 @@
         <div class="pm-page-head">
             <div>
                 <h2>{{ greeting }}, {{ firstName }}</h2>
-                <p>Here is what is happening on PetMart today.</p>
+                <p>Here is what is happening on Pet Hub today.</p>
             </div>
             <div class="pm-page-actions">
                 <button
@@ -19,7 +19,7 @@
                     Refresh
                 </button>
                 <router-link
-                    to="/admin/marketplace/moderation"
+                    to="/admin/pet-mart/moderation"
                     class="btn btn-primary"
                 >
                     <i class="fa-solid fa-clipboard-check"></i> Review listings
@@ -110,7 +110,7 @@
                             <p>Oldest first</p>
                         </div>
                         <router-link
-                            to="/admin/marketplace/moderation"
+                            to="/admin/pet-mart/moderation"
                             class="btn btn-sm btn-light"
                             >Open queue</router-link
                         >
@@ -328,7 +328,7 @@ export default {
                     icon: "fa-solid fa-hourglass-half",
                     color: "var(--pm-c-amber)",
                     hint: "Listings waiting for a moderator",
-                    to: "/admin/marketplace/moderation",
+                    to: "/admin/pet-mart/moderation",
                 },
                 {
                     label: "Approved listings",
@@ -345,7 +345,7 @@ export default {
                     hint: `+${c.new_users_week || 0} this week · ${
                         c.verified_sellers || 0
                     } verified`,
-                    to: "/admin/marketplace/members",
+                    to: "/admin/pet-mart/members",
                 },
                 {
                     label: "Needs attention",
@@ -355,7 +355,7 @@ export default {
                     hint: `${c.pending_reports || 0} reports · ${
                         c.new_messages || 0
                     } messages`,
-                    to: "/admin/marketplace/reports",
+                    to: "/admin/pet-mart/reports",
                 },
             ];
         },

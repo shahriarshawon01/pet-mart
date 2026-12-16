@@ -3,7 +3,7 @@
         <div class="pm-page-head">
             <div>
                 <h2>Members</h2>
-                <p>People who buy and sell on PetMart. Dashboard accounts are under Access control › Users.</p>
+                <p>People who buy and sell on Pet Hub. Dashboard accounts are under Access control › Users.</p>
             </div>
         </div>
 
@@ -143,7 +143,7 @@
                                 <label class="form-label" for="m-phone">Mobile number <span class="req">*</span></label>
                                 <div class="input-group">
                                     <span class="input-group-text">+88</span>
-                                    <input id="m-phone" v-model="form.phone" class="form-control" inputmode="tel" maxlength="20" placeholder="01XXXXXXXXX" :class="{ 'is-invalid': errors.phone }">
+                                    <input id="m-phone" v-model="form.phone" v-bd-phone class="form-control" :class="{ 'is-invalid': errors.phone }">
                                 </div>
                                 <span v-if="errors.phone" class="error_message">{{ errors.phone }}</span>
                                 <div v-else class="form-text">The member logs in with this number.</div>
@@ -294,6 +294,8 @@ export default {
         },
         save() {
             this.errors = {};
+            const phoneError = this.bdPhoneError(this.form.phone);
+            if (phoneError) { this.errors = { phone: phoneError }; return; }
             this.$store.commit('httpRequest', true);
             this.adminRequest('put', `api/v1/admin/members/${this.editingId}`, { ...this.form, email: this.form.email || null, image: this.form.image || null })
                 .then(() => {

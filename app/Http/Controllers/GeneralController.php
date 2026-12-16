@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Module;
 use App\Models\Role;
-use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -28,9 +27,6 @@ class GeneralController extends Controller
             $result['category'] = Category::where('parent_id', null)->where('status', true)->get();
         }
 
-        if (in_array('user', $keys)) {
-            $result['user'] = User::select('id', 'name', 'email', 'phone')->limit(100)->get();
-        }
 
         return response()->json([
             'status' => 2000,

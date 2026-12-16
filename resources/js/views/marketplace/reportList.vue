@@ -78,7 +78,7 @@
                 <strong class="text-dark">{{ target.product.title }}</strong> will be hidden from the site, and all open reports on it will be marked resolved. The seller sees the reason below.
             </p>
             <label class="form-label" for="takedown-reason">Reason for the seller <span class="req">*</span></label>
-            <textarea id="takedown-reason" v-model="reason" class="form-control" rows="4" maxlength="500" placeholder="e.g. Removed after reports: this breed cannot be sold on PetMart."></textarea>
+            <textarea id="takedown-reason" v-model="reason" class="form-control" rows="4" maxlength="500" placeholder="e.g. Removed after reports: this breed cannot be sold on Pet Hub."></textarea>
         </form-modal>
     </div>
 </template>

@@ -1,14 +1,16 @@
+import { syncWorkspace } from '../components/siteSwitcher';
 import axios from 'axios';
 
 export function initialize(store, router) {
     router.beforeEach((to, from, next) => {
-        window.document.title = to.meta.pageTitle ? `${to.meta.pageTitle} · PetMart Admin` : 'PetMart Admin';
+        window.document.title = to.meta.pageTitle ? `${to.meta.pageTitle} · Seba Dut Admin` : 'Seba Dut Admin';
 
         store.state.dataList = {};
         store.state.formObject = {};
         store.state.formType = 1;
         store.state.updateId = '';
         store.state.formFilter = { keyword: '', perPage: 15, status: '' };
+        syncWorkspace(store, axios, to); // before the new screen loads its data
         next();
     });
 

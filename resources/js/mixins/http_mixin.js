@@ -30,6 +30,7 @@ export default {
                         throw err;
                     }
                     if (!silent && body.message) this.$toastr('success', body.message, 'Done');
+                    if (String(method).toLowerCase() !== 'get') this.$root.$emit('notifications:refresh');
                     return body.result;
                 })
                 .catch((error) => {

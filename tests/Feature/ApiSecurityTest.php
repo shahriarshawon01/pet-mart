@@ -76,7 +76,7 @@ class ApiSecurityTest extends TestCase
 
     public function test_admin_can_use_admin_api(): void
     {
-        $this->actingAs($this->makeUser(['type' => 1]), 'web');
+        $this->actingAs($this->makeUser(['type' => 1, 'role_id' => \App\Models\Role::SUPER_ADMIN_ID]), 'web');
         $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class);
 
         $this->getJson('/api/v1/admin/dashboard-stats')->assertOk()->assertJsonPath('status', 2000)->assertJsonStructure(['result' => ['cards', 'trend_chart']]);

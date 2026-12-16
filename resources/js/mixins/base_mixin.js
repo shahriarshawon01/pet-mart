@@ -41,6 +41,17 @@ export default {
         },
     },
     methods: {
+        /** Error text for a Bangladesh mobile number (11 digits, 01[3-9]…), or '' when it is fine. */
+        bdPhoneError(value, required = true) {
+            const v = String(value || '').trim();
+            if (!v) return required ? 'Mobile number is required.' : '';
+            return /^01[3-9]\d{8}$/.test(v) ? '' : 'Enter an 11-digit mobile number, e.g. 01712345678.';
+        },
+        /** A stored number (+8801…, 8801…) as the 11-digit local form for an input. */
+        localPhone(value) {
+            const d = String(value || '').replace(/\D/g, '');
+            return d.length === 13 && d.startsWith('88') ? d.slice(2) : d;
+        },
         can(permission) {
             return this.Permissions.includes(permission);
         },

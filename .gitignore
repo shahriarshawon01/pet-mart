@@ -1,4 +1,7 @@
 /node_modules
+# Customer sites (frontend/petmart, frontend/matrimony): dependencies and build output are never committed
+**/node_modules
+/frontend/*/dist
 /public/hot
 /public/storage
 /storage/*.key
@@ -24,3 +27,6 @@ rr
 # Docker secrets (examples are committed: .env.docker.example, .env.docker.db.example)
 .env.docker
 .env.docker.db
+
+# Local AI context files (project and business-logic notes for AI assistants)
+/.ai/

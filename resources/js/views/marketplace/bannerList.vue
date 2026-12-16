@@ -3,7 +3,7 @@
         <div class="pm-page-head">
             <div>
                 <h2>Banners</h2>
-                <p>Promotional pictures on the customer website. Home – top shows under the homepage banner, Home – middle above “How PetMart works”, Browse – top above the search results. Several banners in one position rotate as a slider.</p>
+                <p>Promotional pictures on the customer website. Home – top shows under the homepage banner, Home – middle above “How Pet Hub works”, Browse – top above the search results. Several banners in one position rotate as a slider.</p>
             </div>
             <div class="pm-page-actions">
                 <button type="button" class="btn btn-primary" @click="create()"><i class="fa-solid fa-plus"></i> Add banner</button>

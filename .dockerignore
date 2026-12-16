@@ -7,9 +7,9 @@
 **/node_modules
 vendor
 
-# build output and local env files of the React app
-frontend/dist
-frontend/.env*
+# build output and local env files of the React customer sites
+frontend/*/dist
+frontend/*/.env*
 
 # secrets and local env files
 .env

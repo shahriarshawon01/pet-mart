@@ -18,7 +18,7 @@ class LocationTest extends TestCase
     {
         $admin = User::create([
             'name' => 'Loc Admin', 'phone' => '+88016' . random_int(10000000, 99999999),
-            'email' => Str::random(8) . '@example.com', 'password' => Hash::make('secret123'), 'type' => 1, 'status' => true,
+            'email' => Str::random(8) . '@example.com', 'password' => Hash::make('secret123'), 'type' => 1, 'role_id' => \App\Models\Role::SUPER_ADMIN_ID, 'status' => true,
         ]);
         $this->actingAs($admin, 'web');
         $this->withoutMiddleware(ValidateCsrfToken::class);

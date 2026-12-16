@@ -21,7 +21,8 @@ class ImageStorage
 
     public const RULES = 'dimensions:min_width=200,min_height=200,max_width=8000,max_height=8000';
 
-    public function store(UploadedFile $file, string $folder): string
+    /** Re-encodes the upload and saves it under $folder on $disk ('public' or the private 'local' disk). Returns the path. */
+    public function store(UploadedFile $file, string $folder, string $disk = 'public'): string
     {
         $mime = $file->getMimeType();
         $source = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
@@ -38,7 +39,7 @@ class ImageStorage
         imagedestroy($image);
 
         $path = trim($folder, '/') . '/' . now()->format('Y/m') . '/' . Str::uuid() . '.' . $extension;
-        if (! Storage::disk('public')->put($path, $binary)) {
+        if (! Storage::disk($disk)->put($path, $binary)) {
             throw new RuntimeException('The image could not be saved.');
         }
 

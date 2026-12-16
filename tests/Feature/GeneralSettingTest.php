@@ -28,6 +28,7 @@ class GeneralSettingTest extends TestCase
         $u = new User();
         $u->id = 999999;
         $u->type = 1;
+        $u->role_id = \App\Models\Role::SUPER_ADMIN_ID;
         $u->status = true;
 
         return $u;
@@ -78,6 +79,39 @@ class GeneralSettingTest extends TestCase
         $this->actingAs($this->admin())
             ->postJson('/api/general_setting', ['settings' => ['contact_email' => 'not-an-email']])
             ->assertOk()->assertJsonPath('status', 3000)->assertJsonStructure(['result' => ['contact_email']]);
+    }
+
+    public function test_social_links_must_point_to_their_own_platform(): void
+    {
+        foreach (['facebook_url', 'linkedin_url', 'youtube_url', 'instagram_url'] as $key) {
+            GeneralSetting::updateOrCreate(['key' => $key], ['type' => 'url', 'group' => 'social', 'display_name' => $key, 'is_public' => true, 'value' => null]);
+        }
+        GeneralSetting::updateOrCreate(['key' => 'whatsapp_number'], ['type' => 'text', 'group' => 'social', 'display_name' => 'WhatsApp number', 'is_public' => true, 'value' => null]);
+
+        $this->actingAs($this->admin())
+            ->postJson('/api/general_setting', ['settings' => [
+                'facebook_url' => 'https://docs.google.com/document/d/x',
+                'linkedin_url' => 'https://evil-linkedin.com/company/x',
+                'youtube_url' => 'https://www.youtube.com/@pethub',
+                'instagram_url' => 'https://instagram.com/pethub',
+                'whatsapp_number' => 'call me',
+            ]])
+            ->assertOk()->assertJsonPath('status', 3000)
+            ->assertJsonStructure(['result' => ['facebook_url', 'linkedin_url', 'whatsapp_number']])
+            ->assertJsonMissingPath('result.youtube_url')
+            ->assertJsonMissingPath('result.instagram_url');
+
+        $this->actingAs($this->admin())
+            ->postJson('/api/general_setting', ['settings' => [
+                'facebook_url' => 'https://www.facebook.com/pethub',
+                'linkedin_url' => 'https://bd.linkedin.com/company/pethub',
+                'whatsapp_number' => '+880 1641-959086',
+            ]])
+            ->assertOk()->assertJsonPath('status', 2000);
+
+        $this->getJson('/api/v1/settings')
+            ->assertJsonPath('data.linkedin_url', 'https://bd.linkedin.com/company/pethub')
+            ->assertJsonPath('data.youtube_url', 'https://www.youtube.com/@pethub');
     }
 
     public function test_admin_can_upload_replace_and_remove_banner(): void

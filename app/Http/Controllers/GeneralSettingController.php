@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\GeneralSetting;
 use App\Services\ImageStorage;
+use App\Support\PhoneNumber;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -30,6 +31,35 @@ class GeneralSettingController extends Controller
             'status' => 2000,
             'result' => $settings->groupBy('group'),
         ]);
+    }
+
+    /** Social link keys and the hosts each one may point to. */
+    private const SOCIAL_HOSTS = [
+        'facebook_url'  => ['facebook.com', 'fb.com', 'fb.me'],
+        'linkedin_url'  => ['linkedin.com'],
+        'youtube_url'   => ['youtube.com', 'youtu.be'],
+        'instagram_url' => ['instagram.com'],
+    ];
+
+    /**
+     * Checks a phone or social setting (phone: 11 digits; link: its own platform). Returns the end of an error
+     * sentence, or null when the value is fine (or the key is not a social one).
+     */
+    private static function socialProblem(string $key, string $value): ?string
+    {
+        if (in_array($key, ['contact_phone', 'whatsapp_number'], true)) {
+            return PhoneNumber::isElevenDigit($value) ? null : 'must be an 11-digit mobile number, e.g. 01712345678.';
+        }
+        if (! isset(self::SOCIAL_HOSTS[$key])) {
+            return null;
+        }
+        $host = strtolower((string) parse_url($value, PHP_URL_HOST));
+        foreach (self::SOCIAL_HOSTS[$key] as $allowed) {
+            if ($host === $allowed || str_ends_with($host, '.'.$allowed)) {
+                return null;
+            }
+        }
+        return 'must be a link on '.implode(' or ', self::SOCIAL_HOSTS[$key]).'.';
     }
 
     public function update(Request $request): JsonResponse
@@ -59,6 +89,10 @@ class GeneralSettingController extends Controller
                 }
                 if ($row->type === 'url' && ! preg_match('#^https?://\S+$#i', $value)) {
                     $errors[$key] = ["{$row->display_name} must start with http:// or https://"];
+                    continue;
+                }
+                if ($problem = self::socialProblem($key, $value)) {
+                    $errors[$key] = ["{$row->display_name} {$problem}"];
                     continue;
                 }
             }

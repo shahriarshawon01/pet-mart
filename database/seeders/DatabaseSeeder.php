@@ -14,6 +14,9 @@ class DatabaseSeeder extends Seeder
             ModuleSeeder::class,
             GeneralSettingSeeder::class,
             LocationSeeder::class,
+            CountrySeeder::class,
+            \App\Modules\Matrimony\Database\seeders\MatrimonySeeder::class,
+            \App\Modules\Matrimony\Database\seeders\MatrimonyDemoSeeder::class, // dev only: skips itself in production
             CategorySeeder::class,
             ProductSeeder::class,
         ]);
