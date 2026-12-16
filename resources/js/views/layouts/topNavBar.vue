@@ -80,8 +80,8 @@ export default {
         },
         section() {
             const p = this.$route.path;
-            if (p.startsWith('/admin/pet-mart')) return 'PetMart';
-            if (p.startsWith('/admin/matrimony')) return 'Matrimony';
+            if (p.startsWith('/admin/pet-mart')) return 'Pet Hub';
+            if (p.startsWith('/admin/matrimony')) return 'Matrimonial';
             if (p.startsWith('/admin/content')) return 'Website content';
             if (/\/admin\/(users|module|role|role_permissions)/.test(p)) return 'Access control';
             if (p.startsWith('/admin/general_setting') || p.startsWith('/admin/locations')) return 'Settings';

@@ -8,6 +8,8 @@ import { useTitle } from '@/hooks/useTitle';
 import { Button } from '@/components/ui/Button';
 import { Checkbox, Input } from '@/components/ui/Field';
 import { Brand } from '@/components/layout/Brand';
+import { PhoneInput } from '@/components/ui/PhoneInput';
+import { phoneError } from '@/lib/phone';
 
 export default function Login() {
   useTitle('Log in');
@@ -23,10 +25,14 @@ export default function Login() {
 
   const requestCode = async (e?: FormEvent) => {
     e?.preventDefault();
+    const bad = phoneError(phone);
+    if (bad) { setErrors({ phone: bad }); return; }
     setBusy(true); setErrors({});
     try {
-      const res = await api.post<{ is_new: boolean }>('/auth/request-otp', { phone });
+      const res = await api.post<{ is_new: boolean; dev_code?: string }>('/auth/request-otp', { phone });
       setIsNew(res.data.is_new);
+      // Until the SMS gateway is live the server sends the fixed test code; pre-fill it.
+      setForm((f) => ({ ...f, code: res.data.dev_code || '' }));
       setStep('code');
       toast.success(res.message || 'Code sent.');
     } catch (err) {
@@ -55,8 +61,8 @@ export default function Login() {
         {step === 'phone' ? (
           <form onSubmit={requestCode} className="space-y-5" noValidate>
             <div className="text-center"><h1 className="text-2xl font-extrabold">Log in or join free</h1><p className="mt-1 text-sm text-muted">We will send a 6-digit code to your mobile by SMS.</p></div>
-            <Input label="Mobile number" type="tel" inputMode="tel" autoComplete="tel" placeholder="01XXXXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} error={errors.phone} required />
-            <Button type="submit" block size="lg" loading={busy} icon={<Smartphone size={18} />} disabled={phone.trim().length < 11}>Send code</Button>
+            <PhoneInput label="Mobile number" value={phone} onValue={setPhone} error={errors.phone} hint="11 digits, e.g. 01712345678" required />
+            <Button type="submit" block size="lg" loading={busy} icon={<Smartphone size={18} />} disabled={phone.length !== 11}>Send code</Button>
           </form>
         ) : (
           <form onSubmit={verify} className="space-y-5" noValidate>

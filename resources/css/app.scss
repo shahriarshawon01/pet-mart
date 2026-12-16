@@ -185,9 +185,9 @@ a {
 }
 
 .pm-brand-logo {
-    object-fit: cover;
+    object-fit: contain;
     background: #fff;
-    padding: 0;
+    padding: 2px;
 }
 
 .pm-brand-text {

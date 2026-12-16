@@ -3,6 +3,7 @@
 namespace App\Modules\Matrimony\Services;
 
 use App\Modules\Matrimony\Enums\MaritalStatus;
+use App\Rules\BdMobile;
 use Illuminate\Validation\Rule;
 
 /** Validation rules for each profile section. Shared by the member API and the admin "edit on behalf" API. */
@@ -83,11 +84,11 @@ class ProfileRules
                 'location_ids.*' => ['integer', Rule::exists('locations', 'id')],
             ],
             'contact' => [
-                'phone' => ['required', 'string', 'regex:/^\+?[0-9 \-]{8,20}$/'],
+                'phone' => ['required', 'string', new BdMobile],
                 'email' => ['nullable', 'email', 'max:150'],
                 'guardian_name' => ['nullable', 'string', 'max:100'],
                 'guardian_relation' => ['nullable', 'string', 'max:30'],
-                'guardian_phone' => ['nullable', 'required_if:show_guardian_instead,true', 'string', 'regex:/^\+?[0-9 \-]{8,20}$/'],
+                'guardian_phone' => ['nullable', 'required_if:show_guardian_instead,true', 'string', new BdMobile],
                 'show_guardian_instead' => ['nullable', 'boolean'],
             ],
         };

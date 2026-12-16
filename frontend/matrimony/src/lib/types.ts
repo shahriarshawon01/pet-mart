@@ -13,6 +13,10 @@ export interface ProfileCard {
   code: string; name: string; gender: 'male' | 'female'; age: number; height_cm: number | null; marital_status: string;
   religion: Lookup | null; occupation: Lookup | null; location: { location?: Lookup; country?: Lookup } | null;
   is_verified: boolean; photo: string | null; photo_locked: boolean;
+  /** 16 px data URI of a locked photo, shown blurred. */
+  photo_preview?: string | null;
+  /** Why the photo is locked: guest, owner keeps photos for accepted interests, or a paid plan is needed. */
+  photo_lock?: 'login' | 'private' | 'plan' | null;
 }
 
 export interface ContactDetails { name: string | null; relation: string | null; phone: string | null; email: string | null; is_guardian: boolean }
@@ -65,4 +69,5 @@ export interface Plan {
   features: { key: string; name: string; type: 'quota' | 'boolean'; quota: number | null }[];
 }
 
-export interface PaymentMethod { id: number; key: string; display_name: string; account_number: string; account_type: string | null; instructions: string | null }
+/** `available` false = shown greyed out, with no number (off, or no number set in admin yet). */
+export interface PaymentMethod { id: number; key: string; display_name: string; available: boolean; account_number: string | null; account_type: string | null; instructions: string | null }

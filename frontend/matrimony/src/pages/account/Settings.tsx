@@ -17,8 +17,8 @@ type Prefs = Record<string, Record<'sms' | 'push' | 'in_app', boolean>>;
 interface Saved { id: number; name: string; filters: Record<string, unknown>; alert_enabled: boolean }
 
 const VISIBILITY = [
-  { value: 'all', t: 'Everyone', d: 'Visitors and members can see your photos.' },
-  { value: 'members', t: 'Members only', d: 'Only logged-in members can see your photos.' },
+  // Visitors and free members always see a blurred photo. 'all' (older setting) now works the same as 'members'.
+  { value: 'members', t: 'Paid members', d: 'Members with a paid plan, and members you are connected with. Everyone else sees it blurred.' },
   { value: 'accepted', t: 'Accepted only', d: 'Only members whose interest you accepted (or who accepted yours).' },
 ] as const;
 
@@ -59,7 +59,7 @@ export default function Settings() {
           <div className="grid gap-3 sm:grid-cols-3">
             {VISIBILITY.map((v) => (
               <button key={v.value} disabled={!!busy} onClick={() => run('vis', () => api.put('/profile/settings', { photo_visibility: v.value }), refresh)}
-                className={`rounded-xl border p-4 text-left ${p.photo_visibility === v.value ? 'border-primary bg-primary-soft' : 'border-border hover:bg-zinc-50'}`}>
+                className={`rounded-xl border p-4 text-left ${(p.photo_visibility === 'all' ? 'members' : p.photo_visibility) === v.value ? 'border-primary bg-primary-soft' : 'border-border hover:bg-zinc-50'}`}>
                 <p className="font-semibold">{v.t}</p><p className="mt-1 text-sm text-muted">{v.d}</p>
               </button>
             ))}

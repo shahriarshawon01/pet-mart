@@ -23,7 +23,7 @@ function FilePick({ label, file, onChange, error, required }: { label: string; f
 }
 
 export default function Verification() {
-  useTitle('Verification');
+  useTitle('NID verification');
   const { me, refresh } = useAuth();
   const [nid, setNid] = useState('');
   const [files, setFiles] = useState<Record<string, File | null>>({ nid_front: null, nid_back: null, selfie: null });
@@ -47,7 +47,7 @@ export default function Verification() {
 
   return (
     <div>
-      <PageTitle title="Verify your identity" text="Verified members get a badge and more replies." />
+      <PageTitle title="NID verification" text="Verify your identity with your National ID card. Verified members get a badge and more replies." />
       {p.verification?.status === 'rejected' && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">Your last attempt was not accepted{p.verification.note ? `: ${p.verification.note}` : '.'} Please try again.</p>}
       <Card className="space-y-5 p-4 sm:p-6">
         <p className="flex gap-2 text-sm text-muted"><ShieldCheck size={18} className="shrink-0 text-primary" />Your NID images are stored privately. Only our verification team can open them, and every view is logged. They are never shown to other members.</p>

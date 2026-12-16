@@ -24,7 +24,7 @@
         <form-modal modal-id="matLeadModal" modal-size="modal-md" :title="form.id ? 'Edit lead' : 'New lead'" :reset-form-data="false" :reset-form-data-on-close-icon="false" @submit="save">
             <div class="row g-3">
                 <div class="col-6"><label class="form-label">Name</label><input v-model="form.name" class="form-control"></div>
-                <div class="col-6"><label class="form-label">Phone</label><input v-model="form.phone" class="form-control"></div>
+                <div class="col-6"><label class="form-label">Phone <span class="req">*</span></label><input v-model="form.phone" v-bd-phone class="form-control"></div>
                 <div class="col-6"><label class="form-label">Email</label><input v-model="form.email" class="form-control"></div>
                 <div class="col-6"><label class="form-label">Source</label><input v-model="form.source" class="form-control" placeholder="facebook, walk-in, phone"></div>
                 <div class="col-6"><label class="form-label">Interested in</label><input v-model="form.interest" class="form-control" placeholder="premium, assisted"></div>
@@ -54,12 +54,14 @@ export default {
             this.getDataList(1);
         },
         edit(l) {
-            this.form = l ? { ...l } : { name: '', phone: '', status: 'new' };
+            this.form = l ? { ...l, phone: this.localPhone(l.phone) } : { name: '', phone: '', status: 'new' };
             this.mine = !!(l && l.assigned_to && this.Config.user && l.assigned_to === this.Config.user.id);
             this.openModal('matLeadModal', 'Lead', false, false);
         },
         save() {
             const f = this.form;
+            const phoneError = this.bdPhoneError(f.phone);
+            if (phoneError) { this.$toastr('error', phoneError, 'Phone'); return; }
             const body = { name: f.name, phone: f.phone, email: f.email || null, source: f.source || null, interest: f.interest || null, status: f.status, notes: f.notes || null,
                 assigned_to: this.mine && this.Config.user ? this.Config.user.id : (f.assigned_to || null) };
             const req = f.id ? this.adminRequest('put', `${API}/${f.id}`, body) : this.adminRequest('post', API, body);

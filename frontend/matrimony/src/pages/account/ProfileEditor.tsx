@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, Eye, ImagePlus, Plus, Star, Trash2 } from 'lucide-react';
@@ -13,6 +13,8 @@ import { PageTitle } from '@/components/ui/Container';
 import { Button } from '@/components/ui/Button';
 import { Badge, Card, Skeleton, statusTone } from '@/components/ui/Card';
 import { Checkbox, ChipGroup, Input, Select, Textarea } from '@/components/ui/Field';
+import { PhoneInput } from '@/components/ui/PhoneInput';
+import { phoneError, toLocalPhone } from '@/lib/phone';
 
 const opts = (list: { id: number; name: string }[] = []) => list.map((x) => ({ value: x.id, label: x.name }));
 const strOpts = (list: string[]) => list.map((x) => ({ value: x, label: label(x) }));
@@ -21,8 +23,12 @@ const val = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 
 type Saver = (section: string, body: object) => Promise<boolean>;
 
+/** Set by the editor page: opens the next tab after a successful save (null on the last tab). */
+const NextTab = createContext<(() => void) | null>(null);
+
 function useSaver(): [Saver, Record<string, string>, boolean] {
   const qc = useQueryClient();
+  const next = useContext(NextTab);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const save: Saver = async (section, body) => {
@@ -31,6 +37,7 @@ function useSaver(): [Saver, Record<string, string>, boolean] {
       const res = section === 'create' ? await api.post('/profile', body) : await api.put(`/profile/${section}`, body);
       toast.success(res.message || 'Saved.');
       await qc.invalidateQueries({ queryKey: ['me'] });
+      if (section !== 'create') next?.();
       return true;
     } catch (err) {
       const fe = fieldErrors(err);
@@ -44,13 +51,14 @@ function useSaver(): [Saver, Record<string, string>, boolean] {
 
 function FormCard({ title, text, onSubmit, busy, children, disabled }: { title: string; text?: string; onSubmit: () => void; busy: boolean; children: ReactNode; disabled?: boolean }) {
   const submit = (e: FormEvent) => { e.preventDefault(); onSubmit(); };
+  const next = useContext(NextTab);
   return (
     <Card className="p-4 sm:p-6">
       <form onSubmit={submit} noValidate>
         <h2 className="text-lg font-bold">{title}</h2>
         {text && <p className="mt-1 text-sm text-muted">{text}</p>}
         <fieldset disabled={disabled} className="mt-5 space-y-4">{children}</fieldset>
-        <div className="mt-6 flex justify-end"><Button type="submit" loading={busy} disabled={disabled}>Save</Button></div>
+        <div className="mt-6 flex justify-end"><Button type="submit" loading={busy} disabled={disabled}>{next ? 'Save & next' : 'Save'}</Button></div>
       </form>
     </Card>
   );
@@ -249,19 +257,31 @@ function PreferenceForm({ lk, profile }: { lk: Lookups; profile: OwnProfile }) {
 
 // ── Contact (private) ────────────────────────────────────────
 function ContactForm({ profile }: { profile: OwnProfile }) {
-  const [save, errors, busy] = useSaver();
+  const [save, serverErrors, busy] = useSaver();
   const c = profile.contact;
-  const [f, setF] = useState({ phone: val(c?.phone), email: val(c?.email), guardian_name: val(c?.guardian_name), guardian_relation: val(c?.guardian_relation), guardian_phone: val(c?.guardian_phone), show_guardian_instead: !!c?.show_guardian_instead });
+  const [f, setF] = useState({ phone: toLocalPhone(c?.phone), email: val(c?.email), guardian_name: val(c?.guardian_name), guardian_relation: val(c?.guardian_relation), guardian_phone: toLocalPhone(c?.guardian_phone), show_guardian_instead: !!c?.show_guardian_instead });
+  const [local, setLocal] = useState<Record<string, string>>({});
+  const errors = { ...serverErrors, ...local };
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const setPhone = (k: 'phone' | 'guardian_phone') => (v: string) => { setF({ ...f, [k]: v }); setLocal(({ [k]: _, ...rest }) => rest); };
+  const submit = () => {
+    const found: Record<string, string> = {};
+    const phone = phoneError(f.phone);
+    const guardian = phoneError(f.guardian_phone, f.show_guardian_instead);
+    if (phone) found.phone = phone;
+    if (guardian) found.guardian_phone = f.guardian_phone ? guardian : "Guardian's mobile number is required when you share it instead of yours.";
+    setLocal(found);
+    if (Object.keys(found).length) { toast.error(Object.values(found)[0]); return; }
+    save('contact', { ...f, email: f.email || null, guardian_name: f.guardian_name || null, guardian_relation: f.guardian_relation || null, guardian_phone: f.guardian_phone || null });
+  };
   return (
-    <FormCard title="Contact details" text="Private. Shared only with members whose contact request you approve." busy={busy}
-      onSubmit={() => save('contact', { ...f, email: f.email || null, guardian_name: f.guardian_name || null, guardian_relation: f.guardian_relation || null, guardian_phone: f.guardian_phone || null })}>
+    <FormCard title="Contact details" text="Private. Shared only with members whose contact request you approve." busy={busy} onSubmit={submit}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Input label="Phone" type="tel" required value={f.phone} onChange={set('phone')} error={errors.phone} />
+        <PhoneInput label="Phone" required value={f.phone} onValue={setPhone('phone')} error={errors.phone} hint="11 digits, e.g. 01712345678" />
         <Input label="Email" type="email" value={f.email} onChange={set('email')} error={errors.email} />
         <Input label="Guardian name" value={f.guardian_name} onChange={set('guardian_name')} />
         <Input label="Guardian relation" value={f.guardian_relation} onChange={set('guardian_relation')} placeholder="e.g. Father" />
-        <Input label="Guardian phone" type="tel" value={f.guardian_phone} onChange={set('guardian_phone')} error={errors.guardian_phone} />
+        <PhoneInput label="Guardian phone" required={f.show_guardian_instead} value={f.guardian_phone} onValue={setPhone('guardian_phone')} error={errors.guardian_phone} />
       </div>
       <Checkbox label="Share my guardian's contact instead of mine" checked={f.show_guardian_instead} onChange={(e) => setF({ ...f, show_guardian_instead: e.target.checked })} />
     </FormCard>
@@ -322,6 +342,7 @@ export default function ProfileEditor() {
   const qc = useQueryClient();
   const [tab, setTab] = useState<(typeof TABS)[number]['key']>('basic');
   const [submitting, setSubmitting] = useState(false);
+  const tabsRef = useRef<HTMLDivElement>(null);
   const profile = me?.profile ?? null;
   useEffect(() => { if (me?.missing?.length && tab === 'basic' && profile) setTab((me.missing[0].split('.')[0] as typeof tab) || 'basic'); /* jump to the first gap once */ }, [profile?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -337,6 +358,8 @@ export default function ProfileEditor() {
     catch (err) { toast.error(errorMessage(err)); }
     finally { setSubmitting(false); }
   };
+  const index = TABS.findIndex((t) => t.key === tab);
+  const goNext = index < TABS.length - 1 ? () => { setTab(TABS[index + 1].key); tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } : null;
   const forms: Record<string, ReactNode> = {
     basic: <BasicForm key={`b${profile.id}`} lk={lk} profile={profile} disabled={locked} />,
     addresses: <AddressForm lk={lk} profile={profile} disabled={locked} />,
@@ -364,7 +387,7 @@ export default function ProfileEditor() {
         {canSubmit && missing.length > 0 && <p className="mt-3 text-sm text-muted">Still needed before you can submit: <strong className="text-ink">{missing.map((m) => label(m.replace('answers.', ''))).join(', ')}</strong></p>}
       </Card>
 
-      <div className="-mx-4 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="tablist">
+      <div ref={tabsRef} className="-mx-4 flex scroll-mt-20 gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="tablist">
         {TABS.map((t) => {
           const gap = missing.some((m) => m.split('.')[0] === t.key);
           return (
@@ -375,7 +398,7 @@ export default function ProfileEditor() {
           );
         })}
       </div>
-      {forms[tab]}
+      <NextTab.Provider value={goNext}>{forms[tab]}</NextTab.Provider>
     </div>
   );
 }

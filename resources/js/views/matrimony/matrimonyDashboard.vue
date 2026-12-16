@@ -47,8 +47,8 @@ export default {
             const q = (this.stats && this.stats.queues) || {};
             return [
                 { label: 'Profiles to review', value: q.profiles || 0, icon: 'fa-solid fa-id-card', to: '/admin/matrimony/profiles', hint: `${q.revisions || 0} edits waiting` },
-                { label: 'Photos to review', value: q.photos || 0, icon: 'fa-solid fa-images', to: '/admin/matrimony/photos', color: 'var(--pm-c-sky, #0ea5e9)' },
-                { label: 'NID checks', value: q.verifications || 0, icon: 'fa-solid fa-user-check', to: '/admin/matrimony/verifications', color: 'var(--pm-c-violet, #7c3aed)' },
+                { label: 'Photo verification', value: q.photos || 0, icon: 'fa-solid fa-images', to: '/admin/matrimony/photos', color: 'var(--pm-c-sky, #0ea5e9)' },
+                { label: 'NID verification', value: q.verifications || 0, icon: 'fa-solid fa-user-check', to: '/admin/matrimony/verifications', color: 'var(--pm-c-violet, #7c3aed)' },
                 { label: 'Payments to verify', value: q.payments || 0, icon: 'fa-solid fa-money-check-dollar', to: '/admin/matrimony/payments', color: 'var(--pm-c-amber, #d97706)' },
                 { label: 'Contact requests', value: q.contact_requests || 0, icon: 'fa-solid fa-address-book', to: '/admin/matrimony/contact-requests' },
                 { label: 'Open reports', value: q.reports || 0, icon: 'fa-solid fa-flag', to: '/admin/matrimony/reports', color: 'var(--pm-c-rose, #e11d48)' },

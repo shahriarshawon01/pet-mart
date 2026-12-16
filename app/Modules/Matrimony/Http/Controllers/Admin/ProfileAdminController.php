@@ -15,6 +15,7 @@ use App\Modules\Matrimony\Services\Notifier;
 use App\Modules\Matrimony\Services\ProfilePresenter;
 use App\Modules\Matrimony\Services\ProfileRules;
 use App\Modules\Matrimony\Services\ProfileService;
+use App\Rules\BdMobile;
 use App\Support\PhoneNumber;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -83,6 +84,7 @@ class ProfileAdminController extends AdminController
     /** Creates an account (if needed) and a draft profile for an offline / assisted client. */
     public function store(Request $request): JsonResponse
     {
+        $request->validate(['phone' => ['required', 'string', new BdMobile]]);
         $request->merge(['phone' => PhoneNumber::normalize((string) $request->input('phone'))]);
         $data = $request->validate(['phone' => ['required', 'regex:'.PhoneNumber::PATTERN], 'account_name' => ['required', 'string', 'max:100']] + ProfileRules::for('basic', creating: true));
 

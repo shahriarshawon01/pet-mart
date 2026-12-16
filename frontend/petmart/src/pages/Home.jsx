@@ -342,7 +342,7 @@ export default function Home() {
       {/* How it works */}
       <section className="border-y border-border bg-white">
         <Container className="py-12 sm:py-16">
-          <h2 className="text-center text-xl font-extrabold tracking-tight text-ink sm:text-2xl">How PetMart works</h2>
+          <h2 className="text-center text-xl font-extrabold tracking-tight text-ink sm:text-2xl">How Pet Hub works</h2>
           <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-2">
             {[
               ['For buyers', STEPS.buyers],

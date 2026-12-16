@@ -5,23 +5,23 @@ import { PawPrint, Plus, Search, Menu, X } from 'lucide-react';
 import { UserMenu } from './UserMenu';
 import { MobileMenu } from './MobileMenu';
 
-export const COMPANY_LOGO = '/brand/seba-dut-logo.jpg';
+export const COMPANY_LOGO = '/brand/seba-dut-logo.png';
 export const COMPANY_NAME = 'Seba Dut';
 
-/** Company logo + PetMart wordmark. `light` = white text for dark backgrounds. */
+/** Company logo + Pet Hub wordmark. `light` = white text for dark backgrounds. */
 export function BrandLogo({ light = false, compact = false }) {
   return (
     <Link
       to="/"
       className="group flex shrink-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-      aria-label={`PetMart by ${COMPANY_NAME} – home`}
+      aria-label={`Pet Hub by ${COMPANY_NAME} – home`}
     >
       <img
         src={COMPANY_LOGO}
         alt=""
         width="40"
         height="40"
-        className={`h-10 w-10 rounded-xl object-cover shadow-sm ring-1 transition-transform duration-300 group-hover:scale-105 ${
+        className={`h-10 w-10 rounded-xl bg-white object-contain p-0.5 shadow-sm ring-1 transition-transform duration-300 group-hover:scale-105 ${
           light ? 'ring-white/20' : 'ring-black/5'
         }`}
       />
@@ -29,7 +29,7 @@ export function BrandLogo({ light = false, compact = false }) {
       <span className="flex items-center gap-1.5">
         <PawPrint size={20} className={`text-primary ${compact ? 'hidden sm:block' : ''}`} aria-hidden="true" />
         <span className={`text-xl font-extrabold tracking-tight sm:text-[1.35rem] ${light ? 'text-white' : 'text-ink'}`}>
-          Pet<span className="text-primary">Mart</span>
+          Pet <span className="text-primary">Hub</span>
         </span>
       </span>
     </Link>

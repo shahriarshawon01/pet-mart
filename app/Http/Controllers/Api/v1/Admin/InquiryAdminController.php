@@ -212,7 +212,7 @@ class InquiryAdminController extends AdminController
             $inquiry->update(['message' => $text, 'admin_edited_at' => now()]);
         });
 
-        return $this->ok($this->presentMessage($inquiry->fresh(), $this->sellerOf($inquiry)), 'Message updated. Both users will see it was edited by PetMart.');
+        return $this->ok($this->presentMessage($inquiry->fresh(), $this->sellerOf($inquiry)), 'Message updated. Both users will see it was edited by Pet Hub.');
     }
 
     public function destroy(Request $request, int $id): JsonResponse

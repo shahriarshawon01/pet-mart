@@ -1,7 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { PawPrint, Shield, Phone, Mail, CheckCircle2, Facebook } from 'lucide-react';
+import { PawPrint, Shield, Phone, Mail, CheckCircle2 } from 'lucide-react';
 import { useSiteSettings, setting } from '../../hooks/useSiteSettings';
+import { socialLinks } from '../../lib/socialLinks';
 
 // Keep only characters that are valid in a tel: link
 const telHref = (phone) => `tel:${String(phone).replace(/[^\d+]/g, '')}`;
@@ -11,7 +12,7 @@ export function Footer() {
   const { settings } = useSiteSettings();
   const phone = setting(settings, 'contact_phone', null);
   const email = setting(settings, 'contact_email', null);
-  const facebook = setting(settings, 'facebook_url', null);
+  const social = socialLinks((key) => setting(settings, key, null));
   const helpTitle = setting(settings, 'footer_help_title', 'Help & Verification');
   const noticeTitle = setting(settings, 'footer_notice_title', '');
   const noticeText = setting(settings, 'footer_notice_text', '');
@@ -20,7 +21,7 @@ export function Footer() {
     'footer_about',
     "Bangladesh's dedicated, moderated marketplace for verified pet breeders, adoption listings, veterinary supplies and secondhand pet essentials.",
   );
-  const copyright = setting(settings, 'footer_copyright', 'PetMart Bangladesh');
+  const copyright = setting(settings, 'footer_copyright', 'Pet Hub Bangladesh');
 
   return (
     <footer className="bg-ink text-zinc-300 mt-auto border-t border-zinc-800">
@@ -34,7 +35,7 @@ export function Footer() {
                 <PawPrint size={20} />
               </div>
               <span className="text-white text-lg font-extrabold tracking-tight">
-                Pet<span className="text-primary">Mart</span> BD
+                Pet <span className="text-primary">Hub</span> BD
               </span>
             </Link>
             <p className="whitespace-pre-line text-sm leading-relaxed text-zinc-400">{about}</p>
@@ -101,7 +102,7 @@ export function Footer() {
             <ul className="space-y-2.5 text-sm" role="list">
               <li>
                 <Link to="/about" className="hover:text-primary transition-colors inline-block">
-                  About PetMart
+                  About Pet Hub
                 </Link>
               </li>
               <li>
@@ -130,7 +131,7 @@ export function Footer() {
           {/* Col 4: Contact & Verification (managed from General Settings) */}
           <div className="space-y-4">
             <h3 className="mb-4 text-sm font-bold uppercase tracking-wider text-white">{helpTitle}</h3>
-            {(phone || email || facebook) && (
+            {(phone || email) && (
               <div className="space-y-3 text-sm">
                 {phone && (
                   <a href={telHref(phone)} className="flex items-center gap-2.5 text-zinc-300 transition-colors hover:text-primary">
@@ -144,18 +145,25 @@ export function Footer() {
                     <span>{email}</span>
                   </a>
                 )}
-                {facebook && (
-                  <a
-                    href={facebook}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2.5 text-zinc-300 transition-colors hover:text-primary"
-                  >
-                    <Facebook size={16} className="shrink-0 text-primary" aria-hidden="true" />
-                    <span>Facebook</span>
-                  </a>
-                )}
               </div>
+            )}
+            {social.length > 0 && (
+              <ul className="flex flex-wrap gap-2" aria-label="Social media">
+                {social.map(({ key, label, href, Icon }) => (
+                  <li key={key}>
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={label}
+                      title={label}
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-zinc-700 text-zinc-300 transition-colors hover:border-primary hover:bg-primary hover:text-white"
+                    >
+                      <Icon size={16} aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
             )}
             {(noticeTitle || noticeText) && (
               <div className="rounded-xl border border-zinc-700/60 bg-zinc-800/80 p-3 text-xs text-zinc-300">

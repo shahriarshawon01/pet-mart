@@ -66,7 +66,7 @@ export default function Login() {
       subtitle="Welcome back. Log in to message sellers and manage your listings."
       footer={
         <>
-          New to PetMart?{' '}
+          New to Pet Hub?{' '}
           <Link to="/register" state={location.state} className="font-semibold text-primary hover:underline">
             Create an account
           </Link>

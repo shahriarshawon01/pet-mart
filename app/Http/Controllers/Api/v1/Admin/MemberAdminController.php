@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\v1\Admin;
 
 use App\Models\User;
 use App\Services\ImageStorage;
+use App\Rules\BdMobile;
 use App\Support\PhoneNumber;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -51,9 +52,8 @@ class MemberAdminController extends AdminController
     {
         $member = $this->members()->findOrFail($id);
 
-        if ($request->filled('phone')) {
-            $request->merge(['phone' => PhoneNumber::normalize($request->phone)]);
-        }
+        $request->validate(['phone' => ['required', 'string', new BdMobile]]);
+        $request->merge(['phone' => PhoneNumber::normalize($request->phone)]);
 
         $data = $request->validate([
             'name'        => ['required', 'string', 'min:2', 'max:100'],

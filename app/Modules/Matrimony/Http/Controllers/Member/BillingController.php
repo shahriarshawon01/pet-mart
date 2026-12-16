@@ -10,7 +10,9 @@ use App\Core\Billing\Plan;
 use App\Core\Billing\PlanFeature;
 use App\Core\Billing\SubscriptionService;
 use App\Modules\Matrimony\Http\Controllers\MatrimonyController;
+use App\Rules\BdMobile;
 use App\Services\ImageStorage;
+use App\Support\PhoneNumber;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -32,8 +34,20 @@ class BillingController extends MatrimonyController
 
     public function methods(): JsonResponse
     {
-        $methods = PaymentMethod::where('is_active', true)->where('type', 'manual')->whereNotNull('account_number')->orderBy('sort_order')
-            ->get(['id', 'key', 'display_name', 'account_number', 'account_type', 'instructions']);
+        // Every manual method is listed so members always see the options (bKash, Nagad, Rocket).
+        // One that is off or has no number yet is shown as unavailable, without a number.
+        $methods = PaymentMethod::where('type', 'manual')->orderBy('sort_order')->orderBy('id')
+            ->get(['id', 'key', 'display_name', 'account_number', 'account_type', 'instructions', 'is_active'])
+            ->map(function (PaymentMethod $m) {
+                $available = $m->is_active && filled($m->account_number);
+
+                return [
+                    'id' => $m->id, 'key' => $m->key, 'display_name' => $m->display_name, 'available' => $available,
+                    'account_number' => $available ? $m->account_number : null,
+                    'account_type' => $m->account_type,
+                    'instructions' => $available ? $m->instructions : null,
+                ];
+            });
 
         return $this->ok($methods);
     }
@@ -43,16 +57,16 @@ class BillingController extends MatrimonyController
         $data = $request->validate([
             'plan_id' => ['required', 'integer'],
             'payment_method_id' => ['required', 'integer'],
-            'sender_number' => ['required', 'string', 'regex:/^\+?[0-9]{10,14}$/'],
+            'sender_number' => ['required', 'string', new BdMobile],
             'transaction_id' => ['required', 'string', 'regex:/^[A-Za-z0-9]{6,30}$/'],
-            'screenshot' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120', ImageStorage::RULES],
+            'screenshot' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120', ImageStorage::RULES],
         ], ['transaction_id.regex' => 'Enter the Transaction ID (TrxID) exactly as shown in the payment app.']);
 
         $payment = $payments->submit(
             $request->user(),
             Plan::findOrFail($data['plan_id']),
             PaymentMethod::findOrFail($data['payment_method_id']),
-            $data['sender_number'],
+            PhoneNumber::local($data['sender_number']),
             $data['transaction_id'],
             $request->file('screenshot'),
         );

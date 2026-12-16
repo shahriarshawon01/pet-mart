@@ -42,7 +42,7 @@ export function Navbar() {
   const name = me?.profile?.basic.display_name || me?.user.name || '';
 
   return (
-    <header className={`sticky top-0 z-40 transition-colors ${transparent ? 'bg-transparent' : 'border-b border-border bg-white/95 backdrop-blur'}`}>
+    <header className={`sticky top-0 z-40 transition-colors print:hidden ${transparent ? 'bg-transparent' : 'border-b border-border bg-white/95 backdrop-blur'}`}>
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
         <Brand light={transparent} />
         <nav className="ml-6 hidden items-center gap-1 lg:flex" aria-label="Main">

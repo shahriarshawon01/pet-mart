@@ -18,7 +18,7 @@ export default function Privacy() {
         <section>
           <h2 className="text-base font-bold text-ink mb-2">1. Information We Collect</h2>
           <p>
-            When registering on PetMart Bangladesh, we collect your name, phone number, and location (division, district, area). For sellers requesting verified status, national identification details may be requested securely for verification purposes only.
+            When registering on Pet Hub Bangladesh, we collect your name, phone number, and location (division, district, area). For sellers requesting verified status, national identification details may be requested securely for verification purposes only.
           </p>
         </section>
 

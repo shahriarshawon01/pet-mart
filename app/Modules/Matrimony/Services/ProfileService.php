@@ -9,6 +9,7 @@ use App\Modules\Matrimony\Enums\ProfileStatus;
 use App\Modules\Matrimony\Models\Profile;
 use App\Modules\Matrimony\Models\ProfileRevision;
 use App\Modules\Matrimony\Models\Question;
+use App\Support\PhoneNumber;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -78,11 +79,12 @@ class ProfileService
             'answers' => $this->applyAnswers($profile, $data['answers']),
             'preference' => $this->applyPreference($profile, $data),
             'contact' => $profile->contact()->updateOrCreate(['profile_id' => $profile->id], [
-                'phone' => $data['phone'],
+                // Stored in one form (01XXXXXXXXX) whatever spacing or +88 the member typed.
+                'phone' => PhoneNumber::local($data['phone']),
                 'email' => $data['email'] ?? null,
                 'guardian_name' => $data['guardian_name'] ?? null,
                 'guardian_relation' => $data['guardian_relation'] ?? null,
-                'guardian_phone' => $data['guardian_phone'] ?? null,
+                'guardian_phone' => empty($data['guardian_phone']) ? null : PhoneNumber::local($data['guardian_phone']),
                 'show_guardian_instead' => (bool) ($data['show_guardian_instead'] ?? false),
             ]),
         };

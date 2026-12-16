@@ -23,7 +23,7 @@ return new class extends Migration
         });
 
         DB::table('sites')->insert([
-            ['id' => 1, 'key' => 'pet', 'name' => 'PetMart', 'domain' => null, 'status' => true, 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 1, 'key' => 'pet', 'name' => 'Pet Hub', 'domain' => null, 'status' => true, 'created_at' => now(), 'updated_at' => now()],
             ['id' => 2, 'key' => 'matrimony', 'name' => 'Matrimony', 'domain' => null, 'status' => true, 'created_at' => now(), 'updated_at' => now()],
         ]);
 

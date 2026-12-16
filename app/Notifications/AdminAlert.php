@@ -28,6 +28,12 @@ class AdminAlert extends Notification
         private ?string $image = null,
     ) {}
 
+    /** Website this alert belongs to (site key). */
+    public function site(): string
+    {
+        return $this->site;
+    }
+
     public function via(object $notifiable): array
     {
         return [AdminDatabaseChannel::class];

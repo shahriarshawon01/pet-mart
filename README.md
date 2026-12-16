@@ -1,4 +1,4 @@
-# 🐾 PetMart — Pet & Pet Supplies Marketplace
+# 🐾 Pet Hub — Pet & Pet Supplies Marketplace (with Matrimonial)
 
 [![Laravel Version](https://img.shields.io/badge/Laravel-12.x-FF2D20?style=for-the-badge&logo=laravel)](https://laravel.com)
 [![PHP Version](https://img.shields.io/badge/PHP-8.2%20%7C%208.3-777BB4?style=for-the-badge&logo=php)](https://php.net)
@@ -9,38 +9,38 @@
 [![Docker](https://img.shields.io/badge/Docker-Enabled-2496ED?style=for-the-badge&logo=docker)](https://www.docker.com)
 [![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
 
-**PetMart** is a comprehensive, full-stack pet marketplace and classifieds platform designed for buying, selling, adopting, and rehoming pets, as well as trading pet food, accessories, and supplies across Bangladesh.
+**Pet Hub** (formerly PetMart) is a comprehensive, full-stack pet marketplace and classifieds platform designed for buying, selling, adopting, and rehoming pets, as well as trading pet food, accessories, and supplies across Bangladesh.
 
-The same Laravel app also runs a second website, **Matrimony** (marriage biodata with moderated profiles, consent-based contact sharing and paid plans). Both websites share one database, one API and one admin panel.
+The same Laravel app also runs a second website, **Matrimonial** (marriage biodata with moderated profiles, consent-based contact sharing and paid plans). Both websites share one database, one API and one admin panel.
 
 The repository contains:
-1. **PetMart customer site** (`frontend/petmart`, React 18 + Vite): search, filter by dynamic attributes, inquiries to sellers, wishlist, posting listings.
-2. **Matrimony customer site** (`frontend/matrimony`, React 18 + TypeScript + Vite): OTP login, biodata, search, interests, contact requests, chat, plans. See [`frontend/matrimony/README.md`](frontend/matrimony/README.md).
+1. **Pet Hub customer site** (`frontend/petmart`, React 18 + Vite): search, filter by dynamic attributes, inquiries to sellers, wishlist, posting listings.
+2. **Matrimonial customer site** (`frontend/matrimony`, React 18 + TypeScript + Vite): OTP login, biodata, search, interests, contact requests, chat, plans. See [`frontend/matrimony/README.md`](frontend/matrimony/README.md).
 3. **Admin panel** (Laravel + Vue 2, served by Laravel at `/admin`): moderation queues for both websites, a website switcher, roles and permissions.
-4. **REST API** (Laravel 12): `/api/v1/*` for PetMart, `/api/v1/matrimony/*` for Matrimony, `/api/v1/admin/*` for the admin panel.
+4. **REST API** (Laravel 12): `/api/v1/*` for Pet Hub, `/api/v1/matrimony/*` for Matrimonial, `/api/v1/admin/*` for the admin panel.
 
 ### Where everything runs (local development)
 
 | What | Folder | Start command | URL |
 |---|---|---|---|
 | Laravel API + admin panel | project root | `php artisan serve --port=8000` | http://localhost:8000 (admin: http://localhost:8000/admin, login: `/login`) |
-| PetMart customer site | `frontend/petmart` | `npm run dev` | http://localhost:5173 |
-| Matrimony customer site | `frontend/matrimony` | `npm run dev` | http://localhost:5174 |
+| Pet Hub customer site | `frontend/petmart` | `npm run dev` | http://localhost:5173 |
+| Matrimonial customer site | `frontend/matrimony` | `npm run dev` | http://localhost:5174 |
 | MySQL (Docker) | — | `docker-compose up -d` | `127.0.0.1:3309` |
 | Laravel in Docker (instead of `artisan serve`) | — | `docker-compose up -d` | http://localhost:8080 |
 | phpMyAdmin (Docker) | — | `docker-compose up -d` | http://localhost:8081 |
 
-In the admin panel, the switcher in the top bar chooses which website you work on (PetMart or Matrimony).
+In the admin panel, the switcher in the top bar chooses which website you work on (Pet Hub or Matrimonial). The General settings page also has its own "You are editing" box, so check it before saving.
 
 ### Production layout (planned)
 
 | Address (example) | Serves | Folder to deploy |
 |---|---|---|
-| `https://example.com` or `https://pet.example.com` | PetMart customer site | `frontend/petmart/dist` |
-| `https://biye.example.com` | Matrimony customer site | `frontend/matrimony/dist` |
+| `https://example.com` or `https://pet.example.com` | Pet Hub customer site | `frontend/petmart/dist` |
+| `https://matrimonial.example.com` | Matrimonial customer site | `frontend/matrimony/dist` |
 | `https://api.example.com` | Laravel API and admin panel (`/admin`) | project root, document root = `public/` |
 
-cPanel deployment guide and known issues: [`docs/DEPLOY_CPANEL.md`](docs/DEPLOY_CPANEL.md).
+cPanel deployment: step-by-step runbook in [`.claude/skills/cpanel-deploy/SKILL.md`](.claude/skills/cpanel-deploy/SKILL.md) (in Claude Code: `/cpanel-deploy`); background and known issues in [`docs/DEPLOY_CPANEL.md`](docs/DEPLOY_CPANEL.md).
 
 ---
 
@@ -61,7 +61,8 @@ cPanel deployment guide and known issues: [`docs/DEPLOY_CPANEL.md`](docs/DEPLOY_
   - [Option B: Docker Compose Setup](#option-b-docker-compose-setup)
 - [Default Demo Credentials](#-default-demo-credentials)
 - [Environment Variables Guide](#-environment-variables-guide)
-- [Deploying to cPanel](docs/DEPLOY_CPANEL.md)
+- [Platform rules (both websites)](#-platform-rules-both-websites)
+- [Deploying to cPanel](.claude/skills/cpanel-deploy/SKILL.md)
 - [Contributing](#-contributing)
 - [License](#-license)
 
@@ -234,8 +235,8 @@ pet-mart/
 │   ├── startup.sh                   # Auto-migrates and seeds DB on boot
 │   └── supervisord.conf
 ├── frontend/                        # Customer sites, one folder per website
-│   ├── matrimony/                   # Matrimony site: React 18 + TypeScript + Vite (port 5174)
-│   └── petmart/                     # PetMart site: React 18 + Vite SPA (port 5173)
+│   ├── matrimony/                   # Matrimonial site: React 18 + TypeScript + Vite (port 5174)
+│   └── petmart/                     # Pet Hub site: React 18 + Vite SPA (port 5173)
 │       ├── src/
 │       │   ├── components/          # Navbar, Footer, ProductCard, VerifiedBadge
 │       │   ├── context/             # AuthContext
@@ -414,22 +415,22 @@ Admin Login Page: `http://localhost:8000/login`
 #### 5. Customer Sites (React)
 Open a new terminal for each site.
 
-**PetMart**
+**Pet Hub**
 ```bash
 cd frontend/petmart
 cp .env.example .env   # first time only (API = http://localhost:8000/api/v1)
 npm install            # first time only
 npm run dev
 ```
-PetMart is live at **`http://localhost:5173`**.
+Pet Hub is live at **`http://localhost:5173`**.
 
-**Matrimony**
+**Matrimonial**
 ```bash
 cd frontend/matrimony
 npm install            # first time only
 npm run dev
 ```
-Matrimony is live at **`http://localhost:5174`**. No `.env` is needed: Vite forwards `/api` to `http://127.0.0.1:8000`. The SMS login code is written to `storage/logs/laravel.log` (no SMS gateway yet). Details: [`frontend/matrimony/README.md`](frontend/matrimony/README.md).
+Matrimonial is live at **`http://localhost:5174`**. No `.env` is needed: Vite forwards `/api` to `http://127.0.0.1:8000`. The SMS login code is written to `storage/logs/laravel.log` (no SMS gateway yet). With `APP_ENV=local` and `OTP_FIXED_CODE` set in `.env`, the login page fills that code in by itself; on a server this never happens. Details: [`frontend/matrimony/README.md`](frontend/matrimony/README.md).
 
 ---
 
@@ -467,6 +468,24 @@ docker-compose down
 
 ---
 
+## 📏 Platform rules (both websites)
+
+Rules enforced by the API; the customer sites and the admin panel check the same things before sending.
+
+| Topic | Rule | Where |
+|---|---|---|
+| Phone numbers | Every phone field accepts only an 11-digit Bangladesh mobile number, `01[3-9]XXXXXXXX`. A leading `+88`/`88`, spaces and dashes are accepted and removed. | `App\Rules\BdMobile`; `frontend/matrimony/src/lib/phone.ts`; `frontend/petmart/src/components/ui/PhoneInput.jsx`; admin `v-bd-phone` directive |
+| One account per number | `users.phone` is unique. Pet Hub registration refuses a number already registered (with or without `+88`); Matrimonial OTP login with a known number signs in to that account. | `users_phone_unique` index, `AuthController::register` |
+| Stored phone format | Login numbers: `+8801XXXXXXXXX`. Other numbers (biodata contact, guardian, payment sender): `01XXXXXXXXX`. | `App\Support\PhoneNumber` |
+| Matrimonial profile views | Opening another member's full profile uses one `profile_view` from the plan (Basic 20, Standard 60, Premium 150). No plan or no views left → the Plans page. Own profile and people you already exchanged interest or contact requests with are free. | `AccessPolicy::openProfile` |
+| Matrimonial photos | Blurred unless: own profile; viewer has a paid plan (`view_photos`) and the owner allows members; or the two are connected. Owners who choose "accepted interests only" stay private even to paid plans. Locked cards get only a 16 px preview and a reason (`photo_lock`: `login`, `private`, `plan`). | `AccessPolicy::canSeePhotos`, `PhotoPreview` |
+| Manual payments | bKash, Nagad, Rocket. The member sends money to the number set in admin, then submits sender number and TrxID (screenshot optional). An admin approves it in Matrimonial → Payments; all payments stay in the `payments` table. | `BillingController`, `ManualPaymentService` |
+| Social links | Per website: `facebook_url`, `linkedin_url`, `youtube_url`, `instagram_url` (each must point to its own platform) and `whatsapp_number` (11 digits). Empty ones are hidden in the footer. | `GeneralSettingController`, `lib/socialLinks` in both sites |
+| Admin roles and websites | Every admin API route names its permission. A role may also work only on the websites whose menu group it has (Pet Hub = `marketplace`, Matrimonial = `matrimony`), so changing the `X-Site` header cannot open the other website. Roles, admin users, modules and locations are global. Alerts and sidebar counts follow the same rule. | `RequirePermission`, `App\Core\Admin\SiteAccess` |
+| Dev login code | `OTP_FIXED_CODE` is used only when `APP_ENV=local`. Never set it on a server. | `OtpService::fixedCode` |
+
+---
+
 ## 🔑 Default Demo Credentials
 
 The database seeder (`php artisan db:seed`) creates the following accounts. The seller and buyer are demo accounts and are not created when `APP_ENV=production`. Set `SEED_ADMIN_PASSWORD` and `SEED_DEMO_PASSWORD` in `.env` first; if either is empty, the seeder generates a random password and prints it once. Existing accounts are never changed by the seeder.
@@ -483,11 +502,11 @@ The database seeder (`php artisan db:seed`) creates the following accounts. The 
 
 ## ⚙️ Environment Variables Guide
 
-Key `.env` options for **PetMart**:
+Key `.env` options for the Laravel API (both websites):
 
 ```env
 # Application Details
-APP_NAME=PetMart
+APP_NAME="Pet Hub"
 APP_ENV=local
 APP_KEY=base64:...
 APP_DEBUG=true

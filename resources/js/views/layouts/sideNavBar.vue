@@ -1,7 +1,7 @@
 <template>
     <aside class="pm-sidebar" aria-label="Main navigation">
         <router-link to="/admin/dashboard" class="pm-brand" title="Seba Dut Admin">
-            <img class="pm-brand-mark pm-brand-logo" src="/brand/seba-dut-logo.jpg" alt="" width="36" height="36">
+            <img class="pm-brand-mark pm-brand-logo" src="/brand/seba-dut-logo.png" alt="" width="36" height="36">
             <span class="pm-brand-text">
                 <strong>Seba Dut</strong>
                 <small>Admin panel</small>
@@ -83,7 +83,7 @@
 <script>
 const META = {
     dashboard:       { icon: 'fa-solid fa-gauge-high', color: 'var(--pm-c-emerald)' },
-    marketplace:     { icon: 'fa-solid fa-paw', color: 'var(--pm-c-sky)', section: 'PetMart' },
+    marketplace:     { icon: 'fa-solid fa-paw', color: 'var(--pm-c-sky)', section: 'Pet Hub' },
     matrimony:       { icon: 'fa-solid fa-ring', color: 'var(--pm-c-rose)', section: 'Matrimony' },
     moderation:      { icon: 'fa-solid fa-clipboard-check', color: 'var(--pm-c-amber)' },
     category:        { icon: 'fa-solid fa-layer-group', color: 'var(--pm-c-sky)' },
@@ -105,7 +105,7 @@ META.website_content = { icon: 'fa-solid fa-globe', color: 'var(--pm-c-teal)' };
 
 // Menus that belong to one website (shown only in that workspace). Anything else is global.
 const WORKSPACE_MENUS = { dashboard: 'pet', marketplace: 'pet', matrimony: 'matrimony' };
-const SITE_LABELS = { pet: 'PetMart', matrimony: 'Matrimony' };
+const SITE_LABELS = { pet: 'Pet Hub', matrimony: 'Matrimonial' };
 // Sidebar order: global admin first, then the selected website, then content shared by all websites.
 const TOP_MENUS = ['accesses', 'setting'];
 const LAST_MENUS = ['website_content'];

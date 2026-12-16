@@ -3,7 +3,7 @@
         <div class="pm-page-head">
             <div>
                 <h2>{{ greeting }}, {{ firstName }}</h2>
-                <p>Here is what is happening on PetMart today.</p>
+                <p>Here is what is happening on Pet Hub today.</p>
             </div>
             <div class="pm-page-actions">
                 <button

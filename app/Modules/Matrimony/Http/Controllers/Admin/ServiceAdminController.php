@@ -10,6 +10,7 @@ use App\Modules\Matrimony\Models\ClientAssignment;
 use App\Modules\Matrimony\Models\Consultant;
 use App\Modules\Matrimony\Models\Lead;
 use App\Modules\Matrimony\Models\Profile;
+use App\Rules\BdMobile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -137,7 +138,7 @@ class ServiceAdminController extends AdminController
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'string', new BdMobile],
             'email' => ['nullable', 'email', 'max:150'],
             'source' => ['nullable', 'string', 'max:60'],
             'interest' => ['nullable', 'string', 'max:100'],

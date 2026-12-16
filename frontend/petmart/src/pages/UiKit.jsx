@@ -24,7 +24,7 @@ export default function UiKit() {
 
   return (
     <Container className="py-12">
-      <h1 className="text-3xl font-bold text-ink mb-2">PetMart UI Kit</h1>
+      <h1 className="text-3xl font-bold text-ink mb-2">Pet Hub UI Kit</h1>
       <p className="text-muted mb-10">Design system preview — dev only</p>
 
       {/* Buttons */}

@@ -10,7 +10,10 @@ export const PhoneInput = forwardRef(function PhoneInput(
   ref,
 ) {
   const handleChange = (e) => {
-    const digits = e.target.value.replace(/\D/g, '').slice(0, 11);
+    // A pasted +880… / 880… number loses its 88 (shown as the prefix already).
+    let digits = e.target.value.replace(/\D/g, '');
+    if (digits.startsWith('880')) digits = digits.slice(2);
+    digits = digits.slice(0, 11);
     onChange?.({ ...e, target: { ...e.target, value: digits } });
   };
 
@@ -33,7 +36,6 @@ export const PhoneInput = forwardRef(function PhoneInput(
           inputMode="numeric"
           autoComplete="tel-national"
           placeholder="01XXXXXXXXX"
-          maxLength={11}
           onChange={handleChange}
           className={`min-w-0 flex-1 rounded-r-lg border bg-white px-3 py-2.5 text-sm text-ink outline-none transition-all placeholder:text-zinc-400 focus:border-primary focus:ring-2 focus:ring-primary/20 ${
             error ? 'border-red-400' : 'border-border'

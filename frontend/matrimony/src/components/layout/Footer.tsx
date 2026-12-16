@@ -1,36 +1,95 @@
 import { Link } from 'react-router-dom';
-import { Facebook, Mail, Phone, ShieldAlert } from 'lucide-react';
+import { BadgeCheck, Mail, Phone, ShieldAlert } from 'lucide-react';
 import { Brand } from './Brand';
 import { SITE_NAME } from '@/lib/format';
-import { safeUrl, useSettings } from '@/hooks/useSettings';
+import { useSettings } from '@/hooks/useSettings';
+import { socialLinks } from '@/lib/socialLinks';
 
-/** Text comes from admin → General settings (website: Matrimony), with defaults if a value is empty. */
+/**
+ * Same layout as the Pet Hub footer. Text comes from admin → General settings (website: Matrimonial),
+ * with defaults if a value is empty: footer_about, footer_help_title, contact_phone, contact_email,
+ * social links (facebook_url, linkedin_url, youtube_url, instagram_url, whatsapp_number), footer_notice_title, footer_notice_text, footer_copyright.
+ */
 export function Footer() {
   const s = useSettings();
-  const col = 'space-y-2 text-sm text-white/70';
-  const fb = safeUrl(s.facebook_url);
+  const social = socialLinks(s);
+  const heading = 'mb-4 text-sm font-bold uppercase tracking-wider text-white';
+  const list = 'space-y-2.5 text-sm';
+  const link = 'inline-block transition-colors hover:text-primary';
+
   return (
-    <footer className="bg-ink text-white">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
-        <div className="space-y-3">
+    <footer className="border-t border-zinc-800 bg-ink text-zinc-300 print:hidden">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:gap-12 lg:px-8 lg:py-16">
+        <div className="space-y-4">
           <Brand light />
-          <p className="max-w-xs text-sm text-white/60">{s.footer_about || 'Moderated biodata, verified members and contact details shared only with consent.'}</p>
-          <ul className="space-y-1.5 text-sm text-white/70">
-            {s.contact_phone && <li><a href={`tel:${s.contact_phone}`} className="flex items-center gap-2 hover:text-white"><Phone size={15} />{s.contact_phone}</a></li>}
-            {s.contact_email && <li><a href={`mailto:${s.contact_email}`} className="flex items-center gap-2 hover:text-white"><Mail size={15} />{s.contact_email}</a></li>}
-            {fb && <li><a href={fb} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-white"><Facebook size={15} />Facebook</a></li>}
+          <p className="whitespace-pre-line text-sm leading-relaxed text-zinc-400">{s.footer_about || 'Moderated biodata, verified members and contact details shared only with consent.'}</p>
+          <p className="flex items-center gap-2 text-xs font-medium text-primary"><BadgeCheck size={16} /> Every profile reviewed by our team</p>
+        </div>
+
+        <div>
+          <h3 className={heading}>Find a partner</h3>
+          <ul className={list}>
+            <li><Link to="/search?gender=female" className={link}>Brides</Link></li>
+            <li><Link to="/search?gender=male" className={link}>Grooms</Link></li>
+            <li><Link to="/plans" className={link}>Membership plans</Link></li>
+            <li><Link to="/stories" className={link}>Success stories</Link></li>
           </ul>
         </div>
-        <div><h3 className="mb-3 font-bold">Find a partner</h3><ul className={col}><li><Link to="/search?gender=female" className="hover:text-white">Brides</Link></li><li><Link to="/search?gender=male" className="hover:text-white">Grooms</Link></li><li><Link to="/plans" className="hover:text-white">Plans</Link></li><li><Link to="/stories" className="hover:text-white">Success stories</Link></li></ul></div>
-        <div><h3 className="mb-3 font-bold">{s.footer_help_title || 'Help'}</h3><ul className={col}><li><Link to="/safety" className="hover:text-white">Safety tips</Link></li><li><Link to="/about" className="hover:text-white">About us</Link></li><li><Link to="/faq" className="hover:text-white">FAQ</Link></li><li><Link to="/terms" className="hover:text-white">Terms of use</Link></li><li><Link to="/privacy" className="hover:text-white">Privacy policy</Link></li></ul></div>
-        {(s.footer_notice_title || s.footer_notice_text) && (
-          <div className="rounded-xl bg-white/5 p-4 ring-1 ring-white/10">
-            <h3 className="mb-2 flex items-center gap-2 font-bold"><ShieldAlert size={18} className="text-primary" />{s.footer_notice_title}</h3>
-            <p className="text-sm text-white/70">{s.footer_notice_text}</p>
-          </div>
-        )}
+
+        <div>
+          <h3 className={heading}>Trust &amp; platform</h3>
+          <ul className={list}>
+            <li><Link to="/about" className={link}>About us</Link></li>
+            <li><Link to="/safety" className={link}>Safety tips</Link></li>
+            <li><Link to="/faq" className={link}>FAQ</Link></li>
+            <li><Link to="/terms" className={link}>Terms of use</Link></li>
+            <li><Link to="/privacy" className={link}>Privacy policy</Link></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 className={heading}>{s.footer_help_title || 'Help & verification'}</h3>
+          <ul className="mb-5 space-y-3 text-sm">
+            {s.contact_phone && <li><a href={`tel:${s.contact_phone}`} className="flex items-center gap-3 hover:text-primary"><Phone size={16} className="shrink-0 text-primary" />{s.contact_phone}</a></li>}
+            {s.contact_email && <li><a href={`mailto:${s.contact_email}`} className="flex items-center gap-3 break-all hover:text-primary"><Mail size={16} className="shrink-0 text-primary" />{s.contact_email}</a></li>}
+          </ul>
+          {social.length > 0 && (
+            <ul className="mb-5 flex flex-wrap gap-2" aria-label="Social media">
+              {social.map(({ key, label, href, Icon }) => (
+                <li key={key}>
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={label}
+                    title={label}
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-zinc-700 text-zinc-300 transition-colors hover:border-primary hover:bg-primary hover:text-white"
+                  >
+                    <Icon size={16} aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          {(s.footer_notice_title || s.footer_notice_text) && (
+            <div className="rounded-xl border border-zinc-700/60 bg-zinc-800/50 p-4">
+              <p className="mb-1 flex items-center gap-2 text-sm font-semibold text-white"><ShieldAlert size={16} className="text-primary" />{s.footer_notice_title}</p>
+              <p className="text-xs leading-relaxed text-zinc-400">{s.footer_notice_text}</p>
+            </div>
+          )}
+        </div>
       </div>
-      <div className="border-t border-white/10 py-5 text-center text-xs text-white/50">© {new Date().getFullYear()} {s.footer_copyright || SITE_NAME}. All rights reserved.</div>
+
+      <div className="border-t border-zinc-800">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-5 text-xs text-zinc-500 sm:flex-row sm:px-6 lg:px-8">
+          <p>© {new Date().getFullYear()} {s.footer_copyright || SITE_NAME}. All rights reserved.</p>
+          <nav className="flex gap-5" aria-label="Legal">
+            <Link to="/safety" className="hover:text-zinc-300">Safety</Link>
+            <Link to="/terms" className="hover:text-zinc-300">Terms</Link>
+            <Link to="/privacy" className="hover:text-zinc-300">Privacy</Link>
+          </nav>
+        </div>
+      </div>
     </footer>
   );
 }

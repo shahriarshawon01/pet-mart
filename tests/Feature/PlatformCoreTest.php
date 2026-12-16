@@ -109,6 +109,18 @@ class PlatformCoreTest extends TestCase
         $this->assertTrue($user->sites()->where('key', 'pet')->exists());
     }
 
+    public function test_registration_needs_an_eleven_digit_number_that_is_not_taken(): void
+    {
+        $phone = '018'.random_int(10000000, 99999999);
+        $register = fn (string $p) => $this->postJson('/api/v1/auth/register', ['name' => 'New Person', 'phone' => $p, 'password' => 'secret123']);
+
+        $register(substr($phone, 1))->assertStatus(422)->assertJsonValidationErrors('phone'); // 10 digits
+        $register($phone.'1')->assertStatus(422)->assertJsonValidationErrors('phone');         // 12 digits
+        $register($phone)->assertCreated();
+        $register('+88'.$phone)->assertStatus(422)->assertJsonPath('errors.phone.0', 'This mobile number is already registered.');
+        $this->assertSame(1, User::where('phone', '+88'.$phone)->count());
+    }
+
     public function test_private_media_needs_a_valid_signed_link_and_is_audited(): void
     {
         Storage::fake('local');

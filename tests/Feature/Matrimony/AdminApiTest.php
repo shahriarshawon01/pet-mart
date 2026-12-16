@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Matrimony;
 
+use App\Core\Admin\SiteAccess;
 use App\Core\Audit\AuditLog;
 use App\Core\Billing\Feature;
 use App\Core\Billing\ManualPaymentService;
@@ -75,6 +76,35 @@ class AdminApiTest extends TestCase
         $this->getJson("$this->api/payments")->assertForbidden();
         $this->getJson("$this->api/profiles")->assertForbidden();
         $this->getJson("$this->api/verifications")->assertForbidden();
+    }
+
+    public function test_staff_cannot_reach_another_website_by_changing_the_header(): void
+    {
+        // Pet Hub staff who also hold Matrimonial permissions, but not the Matrimonial menu.
+        $pet = $this->makeStaff(['general_setting_update', 'contact_message_view', 'matrimony_payment_view', 'admin_user_view'], sites: ['pet']);
+        $this->actAs($pet);
+        $save = fn (string $site) => $this->withHeader('X-Site', $site)->postJson('/api/general_setting', ['settings' => ['no_such_key' => 'x']]);
+
+        $save('pet')->assertOk()->assertJsonPath('status', 2000);
+        $save('matrimony')->assertForbidden();
+        $this->withHeader('X-Site', 'matrimony')->getJson('/api/v1/admin/contact-messages')->assertForbidden();
+        $this->getJson("$this->api/payments")->assertForbidden(); // fixed to Matrimonial: the header does not matter
+        $this->withHeader('X-Site', 'matrimony')->getJson('/api/v1/admin/users')->assertOk(); // admin users are global
+
+        // Matrimonial staff cannot moderate Pet Hub listings, whatever website the header names.
+        $mat = $this->makeStaff(['moderation_view', 'matrimony_payment_view']);
+        $this->actAs($mat);
+        $this->withHeader('X-Site', 'matrimony')->getJson('/api/v1/admin/moderation')->assertForbidden();
+        $this->withHeader('X-Site', 'pet')->getJson('/api/v1/admin/moderation')->assertForbidden();
+        $this->getJson("$this->api/payments")->assertOk();
+
+        // Sidebar badges carry only counts the admin may see.
+        $badges = $this->withHeader('X-Site', 'matrimony')->getJson('/api/v1/admin/notifications/summary')->assertOk()->json('result.badges');
+        foreach (array_keys($badges) as $menu) {
+            $this->assertSame('matrimony_payment', $menu);
+        }
+        $this->assertTrue(SiteAccess::allows($mat, 'matrimony_payment_view', 'pet'), 'matrimony permissions act on Matrimonial whatever the header');
+        $this->assertFalse(SiteAccess::allows($mat, 'moderation_view', 'matrimony'), 'Pet Hub alerts never reach Matrimonial-only staff');
     }
 
     public function test_profile_approval_flow_with_sms_and_audit(): void
@@ -193,7 +223,10 @@ class AdminApiTest extends TestCase
         $this->assertSame(30, Plan::find($id)->planFeatures()->first()->quota);
 
         $this->postJson("$this->api/payment-methods", ['key' => 'upay', 'type' => 'manual', 'display_name' => 'Upay', 'is_active' => true])->assertStatus(422);
-        $this->postJson("$this->api/payment-methods", ['key' => 'upay', 'type' => 'manual', 'display_name' => 'Upay', 'account_number' => '01XXXXXXXXX', 'is_active' => true])->assertCreated();
+        $this->postJson("$this->api/payment-methods", ['key' => 'upay', 'type' => 'manual', 'display_name' => 'Upay', 'account_number' => '01XXXXXXXXX', 'is_active' => true])->assertStatus(422);
+        $this->postJson("$this->api/payment-methods", ['key' => 'upay', 'type' => 'manual', 'display_name' => 'Upay', 'account_number' => '0170 000-0000', 'is_active' => true])->assertCreated();
+        $this->assertSame('01700000000', PaymentMethod::where('key', 'upay')->value('account_number'));
+        $this->postJson("$this->api/payment-methods", ['key' => 'rocket_x', 'type' => 'manual', 'display_name' => 'Rocket', 'account_number' => '017000000001', 'is_active' => true])->assertCreated();
 
         $this->deleteJson("$this->api/plans/".Plan::where('code', 'free')->value('id'))->assertStatus(422);
     }

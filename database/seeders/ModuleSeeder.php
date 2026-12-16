@@ -24,7 +24,7 @@ class ModuleSeeder extends Seeder
                 'permissions'  => ['view'],
             ],
             [
-                'display_name' => 'PetMart',
+                'display_name' => 'Pet Hub',
                 'name'         => 'marketplace', // internal key: permission names stay marketplace_*
                 'link'         => '#',
                 'icon'         => 'fa-store',
@@ -84,8 +84,8 @@ class ModuleSeeder extends Seeder
                 'submenus'     => [
                     ['display_name' => 'Dashboard', 'name' => 'matrimony_dashboard', 'link' => '/admin/matrimony/dashboard', 'icon' => 'fa-chart-line', 'permissions' => ['view']],
                     ['display_name' => 'Profiles', 'name' => 'matrimony_profile', 'link' => '/admin/matrimony/profiles', 'icon' => 'fa-id-card', 'permissions' => ['view', 'add', 'update', 'approve', 'reject', 'suspend', 'delete']],
-                    ['display_name' => 'Photos', 'name' => 'matrimony_photo', 'link' => '/admin/matrimony/photos', 'icon' => 'fa-images', 'permissions' => ['view', 'approve', 'reject']],
-                    ['display_name' => 'Verifications', 'name' => 'matrimony_verification', 'link' => '/admin/matrimony/verifications', 'icon' => 'fa-user-check', 'permissions' => ['view', 'approve', 'reject']],
+                    ['display_name' => 'Photo verification', 'name' => 'matrimony_photo', 'link' => '/admin/matrimony/photos', 'icon' => 'fa-images', 'permissions' => ['view', 'approve', 'reject']],
+                    ['display_name' => 'NID verification', 'name' => 'matrimony_verification', 'link' => '/admin/matrimony/verifications', 'icon' => 'fa-user-check', 'permissions' => ['view', 'approve', 'reject']],
                     ['display_name' => 'Payments', 'name' => 'matrimony_payment', 'link' => '/admin/matrimony/payments', 'icon' => 'fa-money-check-dollar', 'permissions' => ['view', 'approve', 'reject']],
                     ['display_name' => 'Subscriptions', 'name' => 'matrimony_subscription', 'link' => '/admin/matrimony/subscriptions', 'icon' => 'fa-crown', 'permissions' => ['view', 'grant', 'extend', 'cancel']],
                     ['display_name' => 'Contact requests', 'name' => 'matrimony_contact_request', 'link' => '/admin/matrimony/contact-requests', 'icon' => 'fa-address-book', 'permissions' => ['view', 'approve', 'decline']],

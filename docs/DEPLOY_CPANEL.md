@@ -1,14 +1,16 @@
 # Deploying to cPanel
 
-How to put the platform (Laravel API + admin panel, PetMart site, Matrimony site) on a cPanel shared or reseller host, and what will break if it is skipped. Docker is not used on cPanel; everything below is manual.
+How to put the platform (Laravel API + admin panel, Pet Hub site, Matrimonial site) on a cPanel shared or reseller host, and what will break if it is skipped. Docker is not used on cPanel; everything below is manual.
+
+For the ordered step-by-step checklist (first deployment, updates, troubleshooting), follow [`.claude/skills/cpanel-deploy/SKILL.md`](../.claude/skills/cpanel-deploy/SKILL.md). In Claude Code it also runs as `/cpanel-deploy`.
 
 Example addresses (replace with the real domain):
 
 | Address | Serves | cPanel document root |
 |---|---|---|
 | `https://api.example.com` | Laravel API and admin panel (`/admin`) | `/home/USER/platform/public` |
-| `https://example.com` (or `pet.` subdomain) | PetMart customer site | `/home/USER/public_html` (contents of `frontend/petmart/dist`) |
-| `https://biye.example.com` | Matrimony customer site | `/home/USER/biye.example.com` (contents of `frontend/matrimony/dist`) |
+| `https://example.com` (or `pet.` subdomain) | Pet Hub customer site | `/home/USER/public_html` (contents of `frontend/petmart/dist`) |
+| `https://matrimonial.example.com` | Matrimonial customer site | `/home/USER/matrimonial.example.com` (contents of `frontend/matrimony/dist`) |
 
 Keep the Laravel code **outside** `public_html` (for example `/home/USER/platform`). Only its `public/` folder may be web-reachable; `.env`, `storage/` (NID scans, payment screenshots) and `vendor/` must not be.
 
@@ -18,12 +20,12 @@ Keep the Laravel code **outside** `public_html` (for example `/home/USER/platfor
 
 | # | Issue | Why it matters | What to do |
 |---|---|---|---|
-| 1 | **No SMS gateway.** `LogSmsSender` is still bound; codes go to the log file. | Nobody can log in to Matrimony (OTP only) and PetMart "forgot password" does not work. | Integrate a Bangladesh SMS provider behind `App\Services\Sms\SmsSender` and bind it in production. |
+| 1 | **No SMS gateway.** `LogSmsSender` is still bound; codes go to the log file. | Nobody can log in to Matrimonial (OTP only) and Pet Hub "forgot password" does not work. | Integrate a Bangladesh SMS provider behind `App\Services\Sms\SmsSender` and bind it in production. |
 | 2 | **Cron job for the scheduler.** | Without it subscriptions never expire, expiry reminders are never sent, old listings and expired tokens are never cleaned. | Add the cron in step 6. |
-| 3 | **Payment methods and plan prices are placeholders.** | Members would see wrong prices; payment methods are inactive with no number. | In admin → Matrimony → Plans & payment methods: set real prices, numbers, then activate. |
+| 3 | **Plan prices and payment numbers are test values.** | bKash, Nagad and Rocket are active with the seeded number `01641959086`; plan prices and profile-view quotas are examples. | In admin → Matrimonial → Plans & payment methods: set real prices, quotas and numbers; turn off unused methods. |
 | 4 | **Terms and privacy pages are drafts.** | Legal exposure (personal data, NID). | Have a lawyer write them; set `MATRIMONY_TERMS_VERSION` in `.env` when they change, so members accept the new version. |
 | 5 | **Development-only settings.** | `OTP_FIXED_CODE` with `APP_ENV=local` lets anyone log in; `APP_DEBUG=true` leaks secrets in error pages. | Production `.env`: `APP_ENV=production`, `APP_DEBUG=false`, no `OTP_FIXED_CODE`. |
-| 6 | **Demo data.** | Fake members and payments. | Do not copy the development database. `MatrimonyDemoSeeder` and the PetMart demo accounts skip themselves when `APP_ENV=production`. |
+| 6 | **Demo data.** | Fake members and payments. | Do not copy the development database. `MatrimonyDemoSeeder` and the Pet Hub demo accounts skip themselves when `APP_ENV=production`. |
 
 ## 2. Hosting requirements (check in cPanel before buying or deploying)
 
@@ -49,7 +51,7 @@ Upload the project (without `node_modules`, `frontend/*/node_modules`, `.env`, `
 Create `/home/USER/platform/.env` from `.env.example`. Key values:
 
 ```env
-APP_NAME="Seba Dut"
+APP_NAME="Pet Hub"
 APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://api.example.com
@@ -61,7 +63,7 @@ DB_USERNAME=USER_platform
 DB_PASSWORD=                  # from cPanel → MySQL Databases
 
 FRONTEND_URL=https://example.com
-CORS_ALLOWED_ORIGINS=https://example.com,https://biye.example.com
+CORS_ALLOWED_ORIGINS=https://example.com,https://matrimonial.example.com
 
 SESSION_DRIVER=file           # or database
 SESSION_SECURE_COOKIE=true
@@ -85,23 +87,23 @@ If the host blocks symlinks, ask support to allow `storage:link`; copying files 
 
 Set the subdomain `api.example.com` document root to `/home/USER/platform/public` (cPanel → *Domains*). Open `https://api.example.com/login` to sign in to the admin panel.
 
-## 4. PetMart customer site
+## 4. Pet Hub customer site
 
 ```bash
 cd frontend/petmart
 VITE_API_BASE_URL=https://api.example.com/api/v1 npm run build
 ```
 
-Upload **the contents of** `dist/` to the PetMart document root, including the hidden `.htaccess` (turn on "show hidden files" in File Manager). It sends every unknown path to `index.html`, so refreshing `/browse` or a listing page works.
+Upload **the contents of** `dist/` to the Pet Hub document root, including the hidden `.htaccess` (turn on "show hidden files" in File Manager). It sends every unknown path to `index.html`, so refreshing `/browse` or a listing page works.
 
-## 5. Matrimony customer site
+## 5. Matrimonial customer site
 
 ```bash
 cd frontend/matrimony
-VITE_API_BASE_URL=https://api.example.com/api/v1/matrimony npm run build
+VITE_API_BASE_URL=https://api.example.com/api/v1/matrimony VITE_SITE_NAME=Matrimonial npm run build
 ```
 
-Create the subdomain `biye.example.com` and upload the contents of `dist/` (with `.htaccess`) to its document root.
+Create the subdomain `matrimonial.example.com` and upload the contents of `dist/` (with `.htaccess`) to its document root.
 
 The API address is fixed into each build: rebuild and re-upload when it changes.
 
@@ -116,15 +118,15 @@ Use the PHP path cPanel shows for your PHP version (often `/usr/local/bin/ea-php
 ## 7. After going live
 
 - Log in to the admin panel, change the super admin password, remove `SEED_ADMIN_PASSWORD` from `.env`, then `php artisan config:cache`.
-- Admin → General settings: fill site name, hero text, contact details for **each** website (switch website in the top bar).
-- Test on a phone: PetMart signup → post listing → approve in admin; Matrimony OTP login → biodata → submit → approve; a test payment → approve.
+- Admin → General settings: fill site name, hero text, contact details and social links for **each** website (use the "You are editing" box on that page). Phone fields (contact phone, WhatsApp) accept only an 11-digit mobile number; each social link must point to its own platform.
+- Test on a phone: Pet Hub signup → post listing → approve in admin; Matrimonial OTP login → biodata → submit → approve; a test payment → approve. The full checklist is step 11 of the skill file.
 - Backups: cPanel *Backup* or JetBackup for the database **and** `storage/app` (private NID and payment files are only there).
 
 ## 8. Things that differ from Docker and local development
 
 | Topic | Local | cPanel |
 |---|---|---|
-| Matrimony API calls | Vite proxy, no CORS | Real cross-site calls: `CORS_ALLOWED_ORIGINS` must list the Matrimony address exactly (with `https://`, no trailing slash) |
+| Matrimonial API calls | Vite proxy, no CORS | Real cross-site calls: `CORS_ALLOWED_ORIGINS` must list the Matrimonial address exactly (with `https://`, no trailing slash) |
 | Login codes | Log file / `OTP_FIXED_CODE` | Real SMS gateway only |
 | Scheduler | Not running unless started | Cron job (step 6) |
 | React sites | `npm run dev` | Static files + `.htaccess` |

@@ -67,9 +67,9 @@ export function MobileMenu({ isOpen, onClose, searchQuery, setSearchQuery, onSea
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-          <Link to="/" className="flex items-center gap-2.5 text-xl font-extrabold" onClick={onClose} aria-label="PetMart home">
-            <img src="/brand/seba-dut-logo.jpg" alt="" width="36" height="36" className="h-9 w-9 rounded-xl object-cover" />
-            <span className="text-ink">Pet<span className="text-primary">Mart</span></span>
+          <Link to="/" className="flex items-center gap-2.5 text-xl font-extrabold" onClick={onClose} aria-label="Pet Hub home">
+            <img src="/brand/seba-dut-logo.png" alt="" width="36" height="36" className="h-9 w-9 rounded-xl bg-white object-contain p-0.5 ring-1 ring-black/5" />
+            <span className="text-ink">Pet <span className="text-primary">Hub</span></span>
           </Link>
           <button
             onClick={onClose}
@@ -175,7 +175,7 @@ export function MobileMenu({ isOpen, onClose, searchQuery, setSearchQuery, onSea
 
           {/* Informational Links */}
           <div className="pt-4 border-t border-border space-y-1 text-xs text-muted">
-            <Link to="/about" className="block py-1.5 hover:text-ink transition-colors">About PetMart</Link>
+            <Link to="/about" className="block py-1.5 hover:text-ink transition-colors">About Pet Hub</Link>
             <Link to="/safety" className="block py-1.5 hover:text-ink transition-colors">Safety Tips & Trust</Link>
             <Link to="/contact" className="block py-1.5 hover:text-ink transition-colors">Contact Support</Link>
           </div>

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 const DEFAULT_DESCRIPTION =
-  'PetMart Bangladesh – buy, sell and adopt pets, and trade pet food and supplies. Every listing is checked by our moderators.';
+  'Pet Hub Bangladesh – buy, sell and adopt pets, and trade pet food and supplies. Every listing is checked by our moderators.';
 
 function setMeta(attr, key, content) {
   if (typeof document === 'undefined') return;
@@ -20,7 +20,7 @@ function setMeta(attr, key, content) {
  */
 export function useDocumentTitle(title, { description, image } = {}) {
   useEffect(() => {
-    const full = title ? `${title} | PetMart` : 'PetMart Bangladesh';
+    const full = title ? `${title} | Pet Hub` : 'Pet Hub Bangladesh';
     const desc = description || DEFAULT_DESCRIPTION;
     document.title = full;
     setMeta('name', 'description', desc);

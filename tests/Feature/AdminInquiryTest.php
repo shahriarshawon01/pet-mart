@@ -5,9 +5,11 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Inquiry;
 use App\Models\InquiryAdminLog;
+use App\Models\Module;
 use App\Models\Permission;
 use App\Models\Product;
 use App\Models\Role;
+use App\Models\RoleModules;
 use App\Models\RolePermission;
 use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
@@ -137,6 +139,7 @@ class AdminInquiryTest extends TestCase
     {
         $s = $this->scenario();
         $role = Role::create(['name' => 'support_' . Str::random(4), 'display_name' => 'Support', 'status' => 1]);
+        RoleModules::create(['role_id' => $role->id, 'module_id' => Module::where('parent_id', 0)->where('name', 'marketplace')->value('id')]);
         $this->signIn($role->id);
 
         $this->getJson('/api/v1/admin/inquiries/sellers')->assertForbidden();

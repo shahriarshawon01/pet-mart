@@ -1,7 +1,7 @@
 <template>
     <div>
         <div class="pm-page-head">
-            <div><h2>Photos</h2><p>Photos are only shown to members after approval.</p></div>
+            <div><h2>Photo verification</h2><p>Check each uploaded photo. Photos are only shown to members after approval.</p></div>
             <button v-if="activeStatus === 'pending' && can('matrimony_photo_approve')" type="button" class="btn btn-success" :disabled="!selected.length" @click="approve(selected)">
                 <i class="fa-solid fa-check"></i> Approve selected ({{ selected.length }})
             </button>

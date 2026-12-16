@@ -79,7 +79,7 @@
         <form-modal modal-id="matCreateModal" modal-size="modal-lg" title="Profile for a client" submit-text="Create draft" :reset-form-data="false" :reset-form-data-on-close-icon="false" @submit="submitCreate">
             <p class="text-muted">For offline or assisted clients. A member account is created for the phone number if none exists. Fill in the rest of the profile from its detail page, then approve it.</p>
             <div class="row g-3">
-                <div class="col-md-6"><label class="form-label">Phone <span class="req">*</span></label><input v-model="form.phone" class="form-control" placeholder="01712345678"></div>
+                <div class="col-md-6"><label class="form-label">Phone <span class="req">*</span></label><input v-model="form.phone" v-bd-phone class="form-control"></div>
                 <div class="col-md-6"><label class="form-label">Account holder name <span class="req">*</span></label><input v-model="form.account_name" class="form-control" placeholder="Person who manages the account"></div>
                 <div class="col-md-6"><label class="form-label">Name on profile <span class="req">*</span></label><input v-model="form.display_name" class="form-control"></div>
                 <div class="col-md-6"><label class="form-label">Profile for</label>
@@ -193,6 +193,8 @@ export default {
             this.openModal('matCreateModal', 'Profile for a client', false, false);
         },
         submitCreate() {
+            const phoneError = this.bdPhoneError(this.form.phone);
+            if (phoneError) { this.$toastr('error', phoneError, 'Phone'); return; }
             this.adminRequest('post', `${API}/profiles`, this.form).then((r) => {
                 this.closeModal('matCreateModal', false);
                 this.filterStatus('draft');

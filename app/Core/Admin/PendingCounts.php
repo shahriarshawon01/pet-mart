@@ -3,23 +3,31 @@
 namespace App\Core\Admin;
 
 use App\Core\Sites\Site;
+use App\Core\Sites\SiteContext;
 use App\Models\ContactMessage;
 use App\Models\Product;
 use App\Models\ProductReport;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Work waiting for staff, keyed by admin menu name (modules.name), for the sidebar badges.
  * Matrimony counts are fixed to the matrimony site, whatever website the admin has selected.
- * The sidebar only shows menus the admin may open, so counts for other menus are never displayed.
+ * Only counts the admin may see are returned: the menu's `<name>_view` permission on its website.
  */
 class PendingCounts
 {
-    public static function all(): array
+    public static function all(?User $user = null): array
     {
+        $user ??= auth()->user();
+        if (! $user) {
+            return [];
+        }
+        $site = app(SiteContext::class)->key();
+        $may = fn (string $menu) => SiteAccess::allows($user, "{$menu}_view", $site);
         $mat = Site::byKey('matrimony')->id;
 
-        return array_filter([
+        $counts = array_filter([
             // PetMart
             'moderation' => Product::where('status', 'pending')->count(),
             'report' => ProductReport::where('status', 'pending')->count(),
@@ -36,5 +44,7 @@ class PendingCounts
             'matrimony_story' => DB::table('mat_success_stories')->where('status', 'pending')->count(),
             'matrimony_account' => DB::table('account_deletion_requests')->where('site_id', $mat)->where('status', 'pending')->count(),
         ]);
+
+        return array_filter($counts, fn ($n, string $menu) => $may($menu), ARRAY_FILTER_USE_BOTH);
     }
 }

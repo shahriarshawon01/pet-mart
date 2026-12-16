@@ -19,7 +19,7 @@ export function AuthLayout({ title, subtitle, children, footer }) {
               <PawPrint size={20} aria-hidden="true" />
             </span>
             <span>
-              Pet<span className="text-primary">Mart</span>
+              Pet <span className="text-primary">Hub</span>
             </span>
           </Link>
           <div className="relative">
@@ -33,7 +33,7 @@ export function AuthLayout({ title, subtitle, children, footer }) {
               ))}
             </ul>
           </div>
-          <p className="relative text-xs text-zinc-400">© {new Date().getFullYear()} PetMart Bangladesh</p>
+          <p className="relative text-xs text-zinc-400">© {new Date().getFullYear()} Pet Hub Bangladesh</p>
         </div>
 
         <div className="p-6 sm:p-10">

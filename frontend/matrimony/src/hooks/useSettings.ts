@@ -4,7 +4,7 @@ import { http } from '@/lib/api';
 /** Public site settings edited in the admin panel (General settings, website = Matrimony). */
 export type Settings = Partial<Record<
   'site_name' | 'site_tagline' | 'home_hero_banner' | 'home_hero_badge' | 'home_hero_title' | 'home_hero_subtitle' |
-  'contact_phone' | 'contact_email' | 'facebook_url' | 'footer_about' | 'footer_help_title' | 'footer_notice_title' | 'footer_notice_text' | 'footer_copyright',
+  'contact_phone' | 'contact_email' | 'facebook_url' | 'linkedin_url' | 'youtube_url' | 'instagram_url' | 'whatsapp_number' | 'footer_about' | 'footer_help_title' | 'footer_notice_title' | 'footer_notice_text' | 'footer_copyright',
   string | null>>;
 
 export function useSettings() {

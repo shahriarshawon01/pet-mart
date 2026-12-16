@@ -28,11 +28,11 @@
         </div>
 
         <div v-if="section === 'contact'" class="row g-3">
-            <div class="col-md-6"><label class="form-label">Phone</label><input v-model="f.contact.phone" class="form-control"></div>
+            <div class="col-md-6"><label class="form-label">Phone <span class="req">*</span></label><input v-model="f.contact.phone" v-bd-phone class="form-control"></div>
             <div class="col-md-6"><label class="form-label">Email</label><input v-model="f.contact.email" class="form-control"></div>
             <div class="col-md-4"><label class="form-label">Guardian name</label><input v-model="f.contact.guardian_name" class="form-control"></div>
             <div class="col-md-4"><label class="form-label">Relation</label><input v-model="f.contact.guardian_relation" class="form-control" placeholder="father"></div>
-            <div class="col-md-4"><label class="form-label">Guardian phone</label><input v-model="f.contact.guardian_phone" class="form-control"></div>
+            <div class="col-md-4"><label class="form-label">Guardian phone</label><input v-model="f.contact.guardian_phone" v-bd-phone class="form-control"></div>
             <div class="col-12"><label><input v-model="f.contact.show_guardian_instead" type="checkbox"> Give members the guardian's number instead</label></div>
         </div>
     </form-modal>
@@ -62,6 +62,8 @@ export default {
         fill(p) {
             const present = (p.addresses && p.addresses.present) || {};
             this.f = { basic: { ...p.basic }, address: { country_id: present.country_id, residency_status: present.residency_status || null, address_line: present.address_line, division: null, district: null, area: null }, contact: { ...(p.contact || { show_guardian_instead: false }) } };
+            this.f.contact.phone = this.localPhone(this.f.contact.phone);
+            this.f.contact.guardian_phone = this.localPhone(this.f.contact.guardian_phone) || null;
             loadLookups(this).then((l) => {
                 this.L = l;
                 if (!this.f.address.country_id) this.$set(this.f.address, 'country_id', (l.countries.find((c) => c.iso2 === 'BD') || {}).id);
@@ -76,6 +78,11 @@ export default {
             Object.assign(this.f.address, { area: area ? area.id : null, district: district ? district.id : null, division: division ? division.id : null });
         },
         save() {
+            if (this.section === 'contact') {
+                const c = this.f.contact;
+                const phoneError = this.bdPhoneError(c.phone) || this.bdPhoneError(c.guardian_phone, !!c.show_guardian_instead);
+                if (phoneError) { this.$toastr('error', phoneError, 'Phone'); return; }
+            }
             const a = this.f.address;
             const body = {
                 basic: () => { const b = { ...this.f.basic }; delete b.gender; return b; },

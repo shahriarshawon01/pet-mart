@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  */
 class ProfilePresenter
 {
-    public function __construct(private AccessPolicy $access, private MediaService $media) {}
+    public function __construct(private AccessPolicy $access, private MediaService $media, private PhotoPreview $preview) {}
 
     public function card(Profile $p, ?Profile $viewer): array
     {
@@ -32,7 +32,10 @@ class ProfilePresenter
             'location' => $address ? array_filter(['location' => $this->lookup($address->location), 'country' => $this->lookup($address->country)]) : null,
             'is_verified' => (bool) $p->verified_at,
             'photo' => $photos ? $p->primaryPhoto?->media?->publicUrl() : null,
-            'photo_locked' => ! $photos && $p->primaryPhoto !== null,
+            'photo_locked' => $locked = ! $photos && $p->primaryPhoto !== null,
+            // Blurred 16 px hint for locked photos; the real URL is never sent.
+            'photo_preview' => $locked ? $this->preview->for($p->primaryPhoto->media) : null,
+            'photo_lock' => $locked ? $this->access->photoLockReason($viewer, $p) : null,
         ];
     }
 

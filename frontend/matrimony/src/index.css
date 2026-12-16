@@ -57,3 +57,17 @@
 /* Room for the fixed mobile bottom nav */
 .pb-safe-nav { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
 @media (min-width: 1024px) { .pb-safe-nav { padding-bottom: 0; } }
+
+/* Biodata PDF ("Download PDF" prints the page): A4, colours kept, only the biodata sheet. */
+@media print {
+  @page { size: A4; margin: 10mm; }
+  html, body { background: #fff !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  [data-sonner-toaster] { display: none !important; }
+  .biodata-sheet section { break-inside: avoid; }
+}
+/* The decorative biodata template prints edge to edge on one A4 page where it fits. */
+@media print {
+  .biodata-template { min-height: calc(297mm - 20mm) !important; break-inside: auto; }
+  .biodata-template section { break-inside: avoid; }
+}

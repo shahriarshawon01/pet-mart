@@ -7,6 +7,7 @@ use App\Core\Sites\SiteContext;
 use App\Models\User;
 use App\Modules\Matrimony\Http\Controllers\MatrimonyController;
 use App\Modules\Matrimony\Models\Profile;
+use App\Rules\BdMobile;
 use App\Support\PhoneNumber;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -33,10 +34,12 @@ class AuthController extends MatrimonyController
 
         $user = User::whereIn('phone', PhoneNumber::variants($phone))->first();
 
-        return $this->ok([
+        return $this->ok(array_filter([
             'is_new' => ! $user || ! $user->sites()->where('key', 'matrimony')->exists(),
             'expires_in' => OtpService::TTL_MINUTES * 60,
-        ], 'We have sent a 6-digit code by SMS.');
+            // Only set while no SMS gateway is live (OTP_FIXED_CODE, APP_ENV=local): lets the app pre-fill the code.
+            'dev_code' => $otp->fixedCode(),
+        ], fn ($v) => $v !== null), 'We have sent a 6-digit code by SMS.');
     }
 
     public function verifyOtp(Request $request, OtpService $otp, SiteContext $sites): JsonResponse
@@ -104,10 +107,8 @@ class AuthController extends MatrimonyController
 
     private function phone(Request $request): string
     {
-        $request->validate(['phone' => ['required', 'string', 'max:20']]);
-        $phone = PhoneNumber::normalize($request->input('phone'));
-        abort_unless(PhoneNumber::isValid($phone), 422, 'Enter a valid Bangladesh mobile number, e.g. 01712345678.');
+        $request->validate(['phone' => ['required', 'string', new BdMobile]]);
 
-        return $phone;
+        return PhoneNumber::normalize($request->input('phone'));
     }
 }

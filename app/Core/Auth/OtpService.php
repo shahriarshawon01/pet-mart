@@ -39,7 +39,7 @@ class OtpService
      * Development convenience: OTP_FIXED_CODE in .env makes every code the same, but only when APP_ENV=local.
      * Ignored in every other environment (production, staging, testing), even if the variable is set.
      */
-    private function fixedCode(): ?string
+    public function fixedCode(): ?string
     {
         $code = (string) config('platform.otp_fixed_code');
 

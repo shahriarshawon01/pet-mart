@@ -10,7 +10,7 @@ export default function About() {
   return (
     <Container className="py-8 sm:py-12 max-w-4xl">
       <PageHeader
-        title="About PetMart Bangladesh"
+        title="About Pet Hub Bangladesh"
         subtitle="Creating a safe, verified ecosystem for pets, breeders, and pet lovers across Bangladesh."
         breadcrumbs={[{ label: 'About Us' }]}
       />
@@ -19,7 +19,7 @@ export default function About() {
         <section className="bg-white p-6 sm:p-8 rounded-2xl border border-border shadow-xs">
           <h2 className="text-xl font-bold text-ink mb-3">Our Mission</h2>
           <p>
-            PetMart was founded to solve a major problem in Bangladesh: the unsafe, unregulated, and scam-ridden pet trade. By combining manual admin moderation, breeder verification, and transparent spec listings, we help ensure every animal finds a loving and responsible home.
+            Pet Hub was founded to solve a major problem in Bangladesh: the unsafe, unregulated, and scam-ridden pet trade. By combining manual admin moderation, breeder verification, and transparent spec listings, we help ensure every animal finds a loving and responsible home.
           </p>
         </section>
 

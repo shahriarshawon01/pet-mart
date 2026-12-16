@@ -1,6 +1,6 @@
 <template>
     <footer class="pm-footer">
-        <span>© {{ year }} PetMart · Bangladesh pet marketplace</span>
+        <span>© {{ year }} Pet Hub · Bangladesh pet marketplace</span>
         <span>Admin panel</span>
     </footer>
 </template>

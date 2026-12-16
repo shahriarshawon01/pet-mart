@@ -24,11 +24,15 @@ class AdminPermissionTest extends TestCase
         $this->withoutMiddleware(ValidateCsrfToken::class);
     }
 
-    private function makeRole(array $permissions = [], bool $active = true): Role
+    private function makeRole(array $permissions = [], bool $active = true, bool $petMenu = true): Role
     {
         $role = Role::create(['name' => 'role_'.Str::random(8), 'display_name' => 'Test role', 'status' => $active ? 1 : 0]);
         foreach ($permissions as $name) {
             $this->grant($role, $name);
+        }
+        // Pet Hub staff: the role has the Pet Hub menu group, as roles set up in the admin panel do.
+        if ($petMenu) {
+            RoleModules::firstOrCreate(['role_id' => $role->id, 'module_id' => Module::where('parent_id', 0)->where('name', 'marketplace')->value('id')]);
         }
 
         return $role;
@@ -127,7 +131,7 @@ class AdminPermissionTest extends TestCase
         $allowed = Module::create(['name' => 'a_'.Str::random(6), 'display_name' => 'Allowed', 'link' => '/a', 'icon' => 'x', 'parent_id' => $parent->id, 'status' => 1]);
         $hidden = Module::create(['name' => 'h_'.Str::random(6), 'display_name' => 'Hidden', 'link' => '/h', 'icon' => 'x', 'parent_id' => $parent->id, 'status' => 1]);
 
-        $role = $this->makeRole(['user_view']);
+        $role = $this->makeRole(['user_view'], petMenu: false);
         foreach ([$parent, $allowed] as $m) {
             RoleModules::create(['role_id' => $role->id, 'module_id' => $m->id]);
         }

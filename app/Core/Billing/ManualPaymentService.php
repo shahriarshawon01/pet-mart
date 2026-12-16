@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Manual mobile-banking payments (bKash/Nagad/Rocket "send money"): the member sends the plan price,
- * then submits the sender number, TrxID and a screenshot. An admin checks the payment app and approves.
+ * then submits the sender number, TrxID and optionally a screenshot. An admin checks the payment app and approves.
  * The amount always comes from the plan, never from the member.
  */
 class ManualPaymentService
@@ -22,7 +22,7 @@ class ManualPaymentService
 
     public function __construct(private MediaService $media, private SubscriptionService $subscriptions) {}
 
-    public function submit(User $user, Plan $plan, PaymentMethod $method, string $senderNumber, string $transactionId, UploadedFile $proof): Payment
+    public function submit(User $user, Plan $plan, PaymentMethod $method, string $senderNumber, string $transactionId, ?UploadedFile $proof = null): Payment
     {
         // Re-read both rows so the checks use the current database state, not a caller's stale copy.
         $plan = Plan::whereKey($plan->id)->first();
@@ -45,7 +45,7 @@ class ManualPaymentService
             throw new BillingException('You already have payments waiting for verification. Please wait until they are checked.');
         }
 
-        $proofMedia = $this->media->storeImage($proof, 'payment-proof', 'private', null, $user);
+        $proofMedia = $proof ? $this->media->storeImage($proof, 'payment-proof', 'private', null, $user) : null;
 
         $payment = DB::transaction(function () use ($user, $plan, $method, $senderNumber, $transactionId, $proofMedia) {
             $order = Order::create([
@@ -60,11 +60,11 @@ class ManualPaymentService
                 'payment_method_id' => $method->id,
                 'sender_number' => $senderNumber,
                 'transaction_id' => $transactionId,
-                'proof_media_id' => $proofMedia->id,
+                'proof_media_id' => $proofMedia?->id,
                 'amount' => $plan->price,
                 'status' => 'pending',
             ]);
-            $proofMedia->update(['owner_type' => $payment->getMorphClass(), 'owner_id' => $payment->id]);
+            $proofMedia?->update(['owner_type' => $payment->getMorphClass(), 'owner_id' => $payment->id]);
 
             return $payment;
         });

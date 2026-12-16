@@ -67,7 +67,7 @@ export default function Contact() {
   return (
     <Container className="py-8 sm:py-12 max-w-4xl">
       <PageHeader
-        title="Contact PetMart Support"
+        title="Contact Pet Hub Support"
         subtitle="Have questions about listing your pet, verifying your account, or reporting an issue?"
         breadcrumbs={[{ label: 'Contact Us' }]}
       />

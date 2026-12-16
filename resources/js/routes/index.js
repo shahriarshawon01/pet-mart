@@ -66,7 +66,7 @@ const routes = [
             // Matrimony site (links match ModuleSeeder; API in app/Modules/Matrimony/routes/admin.php)
             { path: "matrimony/dashboard", name: "mat_dashboard", component: matrimonyDashboard, meta: { pageTitle: "Matrimony dashboard" } },
             { path: "matrimony/profiles", name: "mat_profiles", component: matrimonyProfileList, meta: { dataUrl: "api/v1/admin/matrimony/profiles", pageTitle: "Profiles" } },
-            { path: "matrimony/photos", name: "mat_photos", component: matrimonyPhotoList, meta: { pageTitle: "Photos" } },
+            { path: "matrimony/photos", name: "mat_photos", component: matrimonyPhotoList, meta: { pageTitle: "Photo verification" } },
             { path: "matrimony/verifications", name: "mat_verifications", component: matrimonyVerificationList, meta: { dataUrl: "api/v1/admin/matrimony/verifications", pageTitle: "NID verification" } },
             { path: "matrimony/payments", name: "mat_payments", component: matrimonyPaymentList, meta: { dataUrl: "api/v1/admin/matrimony/payments", pageTitle: "Payments" } },
             { path: "matrimony/subscriptions", name: "mat_subscriptions", component: matrimonySubscriptionList, meta: { dataUrl: "api/v1/admin/matrimony/subscriptions", pageTitle: "Subscriptions" } },

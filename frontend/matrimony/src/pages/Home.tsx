@@ -14,6 +14,13 @@ import { ProfileCard, CardGridSkeleton } from '@/components/profile/ProfileCard'
 import { PlanGrid } from './Plans';
 import { SITE_NAME } from '@/lib/format';
 
+/** Colours the part after the first comma, e.g. "Find a life partner, <the respectful way.>" */
+function heroTitle(title: string) {
+  const i = title.indexOf(',');
+  if (i < 0) return title;
+  return <>{title.slice(0, i + 1)} <span className="text-primary">{title.slice(i + 1).trim()}</span></>;
+}
+
 export default function Home() {
   useTitle();
   const navigate = useNavigate();
@@ -40,13 +47,13 @@ export default function Home() {
       <section className="hero-gradient relative -mt-16 overflow-hidden pt-16 text-white">
         {banner && <><img src={banner} alt="" className="absolute inset-0 h-full w-full object-cover" /><div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/55 to-black/85" /></>}
         <div className="hero-grid pointer-events-none absolute inset-0 opacity-[0.06]" />
-        <Container className="relative py-16 sm:py-24">
-          <div className="hero-fade max-w-2xl">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold ring-1 ring-white/15"><ShieldCheck size={14} /> {st.home_hero_badge || 'Every profile reviewed by our team'}</span>
-            <h1 className="mt-5 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-6xl">{st.home_hero_title || <>Find a life partner, <span className="text-primary">the respectful way.</span></>}</h1>
-            <p className="mt-4 max-w-xl text-base text-white/75 sm:text-lg">{st.home_hero_subtitle || 'Detailed biodata, NID-verified members, and contact details that are shared only when the other family agrees.'}</p>
+        <Container className="relative pb-12 pt-6 sm:pb-16 sm:pt-10">
+          <div className="hero-fade">
+            <span className="inline-flex max-w-full items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold ring-1 ring-white/15"><ShieldCheck size={14} /> {st.home_hero_badge || 'Every profile reviewed by our team'}</span>
+            <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:whitespace-nowrap lg:text-5xl">{heroTitle(st.home_hero_title || 'Find a life partner, the respectful way.')}</h1>
+            <p className="mt-3 max-w-2xl text-base text-white/75 sm:text-lg">{st.home_hero_subtitle || 'Detailed biodata, NID-verified members, and contact details that are shared only when the other family agrees.'}</p>
           </div>
-          <form onSubmit={search} className="mt-8 grid gap-3 rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur sm:grid-cols-2 lg:max-w-4xl lg:grid-cols-[1fr_0.7fr_0.7fr_1fr_auto]">
+          <form onSubmit={search} className="mt-6 grid gap-3 rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur sm:grid-cols-2 lg:max-w-4xl lg:grid-cols-[1fr_0.7fr_0.7fr_1fr_auto]">
             <label className="sr-only" htmlFor="h-gender">Looking for</label>
             <select id="h-gender" className={sel} value={q.gender} onChange={(e) => setQ({ ...q, gender: e.target.value })}><option value="female">Looking for a bride</option><option value="male">Looking for a groom</option></select>
             <label className="sr-only" htmlFor="h-min">Minimum age</label>
@@ -96,7 +103,7 @@ export default function Home() {
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           {[
             { icon: BadgeCheck, t: 'NID verification', d: 'Members can verify with NID and a selfie. Verified profiles carry a badge.' },
-            { icon: EyeOff, t: 'Photo controls', d: 'Show photos to everyone, to members only, or only to people you accepted.' },
+            { icon: EyeOff, t: 'Photo controls', d: 'Photos stay blurred until a member takes a paid plan. You can also limit them to people you accepted.' },
             { icon: ShieldCheck, t: 'Report and block', d: 'Block anyone at any time. Reports are reviewed by our team.' },
           ].map(({ icon: Icon, t, d }) => (
             <div key={t} className="flex gap-4 rounded-[var(--radius-md)] bg-ink p-6 text-white"><Icon className="shrink-0 text-primary" size={26} /><div><h3 className="font-bold">{t}</h3><p className="mt-1 text-sm text-white/70">{d}</p></div></div>

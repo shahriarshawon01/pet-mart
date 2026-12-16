@@ -9,6 +9,7 @@ use App\Http\Requests\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Services\Sms\SmsSender;
+use App\Rules\BdMobile;
 use App\Support\PhoneNumber;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -135,7 +136,7 @@ class AuthController extends Controller
 
     public function forgotPassword(Request $request, SmsSender $sms): JsonResponse
     {
-        $request->validate(['phone' => ['required', 'string', 'max:20']]);
+        $request->validate(['phone' => ['required', 'string', new BdMobile]]);
         $generic = 'If this number is registered, we have sent a 6-digit code by SMS. It expires in ' . self::OTP_TTL_MINUTES . ' minutes.';
 
         $user = User::whereIn('phone', PhoneNumber::variants($request->phone))->where('status', true)->first();
@@ -150,7 +151,7 @@ class AuthController extends Controller
         $code = (string) random_int(100000, 999999);
         Cache::put($this->otpKey($user->id), ['hash' => Hash::make($code), 'attempts' => 0], now()->addMinutes(self::OTP_TTL_MINUTES));
 
-        $sms->send($user->phone, "Your PetMart password reset code is {$code}. It expires in " . self::OTP_TTL_MINUTES . ' minutes. Do not share it.');
+        $sms->send($user->phone, "Your Pet Hub password reset code is {$code}. It expires in " . self::OTP_TTL_MINUTES . ' minutes. Do not share it.');
 
         return response()->json(['status' => true, 'message' => $generic]);
     }
@@ -158,7 +159,7 @@ class AuthController extends Controller
     public function verifyOtp(Request $request): JsonResponse
     {
         $request->validate([
-            'phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'string', new BdMobile],
             'otp'   => ['required', 'digits:6'],
         ]);
 

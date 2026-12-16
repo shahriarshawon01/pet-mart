@@ -1,6 +1,6 @@
 import type { Lookup } from './types';
 
-export const SITE_NAME = import.meta.env.VITE_SITE_NAME || 'Biye';
+export const SITE_NAME = import.meta.env.VITE_SITE_NAME || 'Matrimonial';
 
 const words = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 export const label = (value?: string | null) => (value ? words(value) : '—');

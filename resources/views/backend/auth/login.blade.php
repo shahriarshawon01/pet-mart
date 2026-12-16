@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <title>Admin login · PetMart</title>
+    <title>Admin login · Pet Hub</title>
     <link rel="icon" href="{{ asset('favicon.ico') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -378,7 +378,7 @@
         <section class="brand" aria-hidden="true">
             <div class="logo">
                 <span class="logo-mark"><i class="fa-solid fa-paw"></i></span>
-                <span><strong>PetMart</strong><small>Admin panel</small></span>
+                <span><strong>Pet Hub</strong><small>Admin panel</small></span>
             </div>
             <div class="pitch">
                 <h1>Keep the marketplace <span>safe and trusted.</span></h1>
@@ -389,7 +389,7 @@
                     <li><i class="fa-solid fa-user-shield"></i> Verify trusted sellers</li>
                 </ul>
             </div>
-            <footer>&copy; {{ date('Y') }} PetMart</footer>
+            <footer>&copy; {{ date('Y') }} Pet Hub</footer>
         </section>
 
         <main class="panel">

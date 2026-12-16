@@ -4,8 +4,10 @@ namespace Tests\Support;
 
 use App\Core\Sites\Site;
 use App\Core\Sites\SiteContext;
+use App\Models\Module;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Models\RoleModules;
 use App\Models\RolePermission;
 use App\Models\User;
 use App\Modules\Matrimony\Enums\ProfileStatus;
@@ -33,7 +35,11 @@ trait MatrimonyFixtures
         ]);
     }
 
-    protected function makeStaff(array $permissions = [], bool $super = false): User
+    /**
+     * An admin whose role holds $permissions and the menus of $sites (a real role needs the
+     * website's menu group to work on it; see App\Core\Admin\SiteAccess).
+     */
+    protected function makeStaff(array $permissions = [], bool $super = false, array $sites = ['matrimony']): User
     {
         $roleId = Role::SUPER_ADMIN_ID;
         if (! $super) {
@@ -42,10 +48,20 @@ trait MatrimonyFixtures
                 $perm = Permission::firstOrCreate(['name' => $name], ['display_name' => $name]);
                 RolePermission::firstOrCreate(['role_id' => $role->id, 'permission_id' => $perm->id]);
             }
+            $this->giveSiteMenus($role, $sites);
             $roleId = $role->id;
         }
 
         return $this->makeUser(['type' => 1, 'role_id' => $roleId, 'email' => Str::random(10).'@example.com']);
+    }
+
+    /** Gives a role the top menu group of each website ('pet' → marketplace, 'matrimony' → matrimony). */
+    protected function giveSiteMenus(Role $role, array $sites): void
+    {
+        $menus = array_intersect_key(['pet' => 'marketplace', 'matrimony' => 'matrimony'], array_flip($sites));
+        foreach (Module::where('parent_id', 0)->whereIn('name', $menus)->pluck('id') as $moduleId) {
+            RoleModules::firstOrCreate(['role_id' => $role->id, 'module_id' => $moduleId]);
+        }
     }
 
     protected function makeProfile(array $attrs = [], ?User $user = null): Profile

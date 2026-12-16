@@ -1,30 +1,24 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { BadgeCheck, Ban, Bookmark, BookmarkCheck, Flag, Heart, Lock, MessageCircle, Phone, ShieldAlert } from 'lucide-react';
+import { Ban, Bookmark, BookmarkCheck, Download, Flag, Heart, Lock, MessageCircle, Pencil, Phone, ShieldAlert } from 'lucide-react';
 import { api, errorMessage } from '@/lib/api';
 import type { ProfileCard as Card, ProfileDetail as Detail } from '@/lib/types';
-import { ago, height, label, place } from '@/lib/format';
+import { SITE_NAME, height, label } from '@/lib/format';
+import { useSettings } from '@/hooks/useSettings';
 import { useAuth } from '@/context/AuthContext';
 import { useLookups } from '@/hooks/useLookups';
 import { useTitle } from '@/hooks/useTitle';
 import { actions, useProfileAction } from '@/hooks/useProfileActions';
 import { Container } from '@/components/ui/Container';
 import { Button } from '@/components/ui/Button';
-import { Badge, Card as Box, ErrorState, Section, Skeleton } from '@/components/ui/Card';
-import { Select, Textarea } from '@/components/ui/Field';
+import { Card as Box, ErrorState, Skeleton } from '@/components/ui/Card';
+import { Checkbox, Select, Textarea } from '@/components/ui/Field';
 import { Modal } from '@/components/ui/Modal';
-import { Avatar } from '@/components/profile/ProfileCard';
-
-function Rows({ rows }: { rows: [string, ReactNode][] }) {
-  const shown = rows.filter(([, v]) => v !== null && v !== undefined && v !== '' && v !== '—');
-  if (!shown.length) return <p className="text-sm text-muted">Not provided.</p>;
-  return (
-    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-      {shown.map(([k, v]) => <div key={k} className="flex flex-col border-b border-dashed border-border pb-2 sm:flex-row sm:gap-3"><dt className="shrink-0 text-sm text-muted sm:w-40">{k}</dt><dd className="text-sm font-medium text-ink">{v}</dd></div>)}
-    </dl>
-  );
-}
+import { BiodataSheet, type Row } from '@/components/profile/BiodataSheet';
+import { BiodataTemplate } from '@/components/profile/BiodataTemplate';
+import { profileGate, profileQueryKey } from '@/hooks/useOpenProfile';
+import { toast } from 'sonner';
 
 export default function ProfileDetail() {
   const { code = '' } = useParams();
@@ -36,8 +30,16 @@ export default function ProfileDetail() {
   const [note, setNote] = useState('');
   const [reportOpen, setReportOpen] = useState(false);
   const [report, setReport] = useState({ reason_id: '', note: '' });
+  const [withContact, setWithContact] = useState(true);
+  const [view, setView] = useState<'profile' | 'template'>('profile');
+  const siteName = useSettings().site_name || SITE_NAME;
 
-  const q = useQuery({ queryKey: ['profile', code, !!token], queryFn: () => api.get<Detail>(`/profiles/${code}`).then((r) => r.data), retry: false });
+  const q = useQuery({ queryKey: profileQueryKey(code, !!token), queryFn: () => api.get<Detail>(`/profiles/${code}`).then((r) => r.data), retry: false });
+  // Opened by URL without a plan (or with no views left): go to the plans page, as a card click does.
+  useEffect(() => {
+    const gate = q.error ? profileGate(q.error, code) : null;
+    if (gate) { toast.info(gate.message); navigate(gate.to, { replace: true }); }
+  }, [q.error, code, navigate]);
   const shortlist = useQuery({ queryKey: ['shortlist'], queryFn: () => api.get<Card[]>('/shortlist').then((r) => r.data), enabled: !!me?.profile });
   const p = q.data;
   useTitle(p ? `${p.name} (${p.code})` : 'Profile');
@@ -57,89 +59,123 @@ export default function ProfileDetail() {
 
   const photos = p.photos?.length ? p.photos : p.photo ? [p.photo] : [];
   const contactStatus = p.contact?.status;
+  const own = isOwn ? me?.profile : null;
+
+  // Owner-only sections for their own copy: partner expectations and (optionally) contact details.
+  const names = (ids: number[] = [], list: { id: number; name: string }[] = []) => ids.map((id) => list.find((x) => x.id === id)?.name).filter(Boolean).join(', ');
+  const pref = own?.preference;
+  const c = own?.contact;
+  const extra = own ? [
+    {
+      title: 'Partner expectations', icon: <Heart size={16} />,
+      rows: [
+        ['Age', pref?.age_min || pref?.age_max ? `${pref?.age_min ?? '…'} – ${pref?.age_max ?? '…'} years` : null],
+        ['Height', pref?.height_min_cm || pref?.height_max_cm ? `${height(pref?.height_min_cm)} – ${height(pref?.height_max_cm)}` : null],
+        ['Religion', names(pref?.religion_ids, lk?.religions)],
+        ['Marital status', pref?.marital_statuses?.map(label).join(', ')],
+        ['Education', names(pref?.education_level_ids, lk?.education_levels)],
+        ['Other expectations', pref?.note],
+      ] as Row[],
+    },
+    ...(withContact && c ? [{
+      title: 'Contact', icon: <Phone size={16} />,
+      rows: (c.show_guardian_instead
+        ? [['Guardian', `${c.guardian_name ?? ''}${c.guardian_relation ? ` (${c.guardian_relation})` : ''}`], ['Guardian phone', c.guardian_phone]]
+        : [['Phone', c.phone], ['Email', c.email], ['Guardian', c.guardian_name ? `${c.guardian_name}${c.guardian_relation ? ` (${c.guardian_relation})` : ''}` : null], ['Guardian phone', c.guardian_phone]]) as Row[],
+    }] : []),
+  ] : [];
+
+  // "Download PDF" prints the biodata sheet only (see print styles); the title becomes the suggested file name.
+  const downloadPdf = () => {
+    const previous = document.title;
+    document.title = `Biodata-${p.code}-${p.name}`.replace(/[^\w.-]+/g, '-');
+    const restore = () => { document.title = previous; window.removeEventListener('afterprint', restore); };
+    window.addEventListener('afterprint', restore);
+    window.print();
+  };
+
+  const gallery = photos.length > 1 && (
+    <div className="mt-2 flex gap-2 overflow-x-auto print:hidden">
+      {photos.map((src, i) => <button key={src} onClick={() => setPhoto(i)} aria-label={`Photo ${i + 1}`} className={`h-14 w-12 shrink-0 overflow-hidden rounded-md ring-2 ${i === photo ? 'ring-primary' : 'ring-transparent'}`}><img src={src} alt="" className="h-full w-full object-cover" /></button>)}
+    </div>
+  );
 
   return (
-    <Container className="py-6 sm:py-8">
-      <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
-        <div className="space-y-4 lg:sticky lg:top-20 lg:self-start">
-          <Box className="overflow-hidden">
-            {photos.length ? <img src={photos[photo]} alt={`Photo of ${p.name}`} className="aspect-[4/5] w-full object-cover" /> : <Avatar p={p} className="aspect-[4/5] w-full" />}
-            {photos.length > 1 && <div className="flex gap-2 overflow-x-auto p-3">{photos.map((src, i) => <button key={src} onClick={() => setPhoto(i)} aria-label={`Photo ${i + 1}`} className={`h-16 w-14 shrink-0 overflow-hidden rounded-md ring-2 ${i === photo ? 'ring-primary' : 'ring-transparent'}`}><img src={src} alt="" className="h-full w-full object-cover" /></button>)}</div>}
-          </Box>
-          {p.photo_locked && <p className="flex items-start gap-2 rounded-lg bg-zinc-100 p-3 text-sm text-muted"><Lock size={16} className="mt-0.5 shrink-0" />This member shows photos only to {token ? 'people whose interest they accepted' : 'logged-in members'}.</p>}
+    <Container className="py-6 sm:py-8 print:max-w-none print:p-0">
+      <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_300px] print:block">
+        <div className="min-w-0">
+          {isOwn && (
+            <div className="mb-4 inline-flex rounded-xl bg-white p-1 ring-1 ring-border print:hidden" role="tablist" aria-label="Biodata view">
+              {([['profile', 'Profile view'], ['template', 'Biodata template (PDF)']] as const).map(([k, t]) => (
+                <button key={k} role="tab" aria-selected={view === k} onClick={() => setView(k)}
+                  className={`min-h-10 rounded-lg px-4 text-sm font-semibold ${view === k ? 'bg-ink text-white' : 'text-ink hover:bg-zinc-50'}`}>{t}</button>
+              ))}
+            </div>
+          )}
+          {/* Screen: the chosen view. Print / PDF: always the decorative template (own biodata only). */}
+          <div className={isOwn ? (view === 'profile' ? 'print:hidden' : 'hidden') : ''}>
+            <BiodataSheet p={p} siteName={siteName} photo={photos[photo] ?? null} gallery={gallery} extra={extra} />
+          </div>
+          {isOwn && (
+            <div className={view === 'template' ? '' : 'hidden print:block'}>
+              <BiodataTemplate p={p} siteName={siteName} photo={photos[0] ?? null} birthDate={own?.basic?.birth_date} extra={extra} />
+            </div>
+          )}
         </div>
 
-        <div className="min-w-0 space-y-5">
-          <Box className="p-5 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-extrabold sm:text-3xl">{p.name}</h1>{p.is_verified && <Badge tone="success"><BadgeCheck size={14} /> NID verified</Badge>}</div>
-                <p className="mt-1 text-sm text-muted">ID {p.code}{p.last_active_at && ` · Active ${ago(p.last_active_at)}`}</p>
-              </div>
-            </div>
-            <div className="mt-4 flex flex-wrap gap-2 text-sm">
-              {[`${p.age} years`, height(p.height_cm), label(p.marital_status), p.religion?.name, p.occupation?.name, place(p.location)].filter(Boolean).map((t) => <span key={t} className="rounded-full bg-zinc-100 px-3 py-1 font-medium">{t}</span>)}
-            </div>
-
-            {!isOwn && (
-              <div className="mt-5 flex flex-wrap gap-2">
-                <Button icon={<Heart size={18} />} onClick={() => (token ? setInterestOpen(true) : needLogin())}>Send interest</Button>
-                {p.connected && <Button variant="secondary" icon={<MessageCircle size={18} />} to={`/account/messages?to=${p.code}`}>Message</Button>}
-                <Button variant="outline" icon={saved ? <BookmarkCheck size={18} className="text-primary" /> : <Bookmark size={18} />} loading={toggleSave.isPending} onClick={() => (token ? toggleSave.mutate() : needLogin())}>{saved ? 'Shortlisted' : 'Shortlist'}</Button>
-              </div>
-            )}
-            {isOwn && <p className="mt-5 rounded-lg bg-primary-soft p-3 text-sm text-primary">This is how other members see your profile. <Link to="/account/profile" className="font-semibold underline">Edit biodata</Link></p>}
-          </Box>
-
-          {!isOwn && (
-            <Box className="p-5 sm:p-6">
-              <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Phone size={18} className="text-primary" /> Contact details</h2>
-              {!token ? <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted">Log in to request this member's contact details.</p><Button size="sm" onClick={needLogin}>Log in</Button></div>
-                : contactStatus === 'approved' && p.contact?.details ? (
-                  <Rows rows={[[p.contact.details.is_guardian ? 'Guardian' : 'Name', `${p.contact.details.name ?? ''}${p.contact.details.relation ? ` (${p.contact.details.relation})` : ''}`], ['Phone', p.contact.details.phone && <a href={`tel:${p.contact.details.phone}`} className="text-primary underline">{p.contact.details.phone}</a>], ['Email', p.contact.details.email]]} />
-                ) : contactStatus === 'pending' ? <p className="text-sm text-muted">Your request is waiting for the member's approval.</p>
-                : contactStatus === 'declined' ? <p className="text-sm text-muted">The member declined to share contact details.</p>
-                : (
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="flex items-center gap-2 text-sm text-muted"><Lock size={16} /> Shared only after the member approves your request. Uses 1 contact credit.</p>
-                    <Button size="sm" variant="outline-primary" loading={contact.isPending} onClick={() => contact.mutate()}>Request contact</Button>
-                  </div>
-                )}
+        <aside className="order-first space-y-4 lg:sticky lg:top-20 lg:order-none lg:self-start print:hidden">
+          {isOwn ? (
+            <Box className="space-y-3 p-4">
+              <p className="text-sm font-bold">Your biodata</p>
+              <p className="text-sm text-muted">Other members see this biodata without the sections marked “Only in your PDF”.</p>
+              <Checkbox checked={withContact} onChange={(e) => setWithContact(e.target.checked)} label="Include my contact details in the PDF" />
+              <Button block icon={<Download size={18} />} onClick={downloadPdf}>Download PDF</Button>
+              <Button block variant="outline" icon={<Pencil size={16} />} to="/account/profile">Edit biodata</Button>
+              <p className="text-xs text-muted">In the print window, choose <strong>Save as PDF</strong> as the destination.</p>
             </Box>
-          )}
-
-          {p.guest ? (
-            <Box className="p-6 text-center"><Lock className="mx-auto text-primary" /><p className="mt-2 font-semibold">Log in to see the full biodata</p><p className="text-sm text-muted">Education, family details, lifestyle and partner expectations.</p><Button className="mt-4" onClick={needLogin}>Log in / Join free</Button></Box>
           ) : (
             <>
-              {p.about && <Section title="About"><p className="whitespace-pre-line text-sm leading-relaxed text-ink/90">{p.about}</p></Section>}
-              <Section title="Personal details">
-                <Rows rows={[['Profile created by', label(p.created_for)], ['Age', `${p.age} years`], ['Height', p.height_cm ? `${height(p.height_cm)} (${p.height_cm} cm)` : null], ['Weight', p.weight_kg ? `${p.weight_kg} kg` : null], ['Blood group', p.blood_group], ['Marital status', label(p.marital_status)], ['Children', p.children_count ?? null], ['Religion', p.religion?.name], ['Caste / sect', p.caste?.name], ['Present address', place(p.location)], ['Permanent address', place(p.permanent_location)]]} />
-              </Section>
-              <Section title="Education and career">
-                {p.educations?.length ? <ul className="mb-4 space-y-2">{p.educations.map((e, i) => <li key={i} className="rounded-lg bg-zinc-50 p-3 text-sm"><strong>{e.level?.name}</strong>{e.subject && ` – ${e.subject}`}<div className="text-muted">{[e.institution, e.passing_year, e.result].filter(Boolean).join(' · ')}</div></li>)}</ul> : null}
-                <Rows rows={[['Occupation', p.occupation?.name], ['Details', p.occupation_detail], ['Monthly income', p.income_range?.name]]} />
-              </Section>
-              <Section title="Family">
-                <Rows rows={[['Family type', label(p.family_type)], ['Economic status', label(p.family_economic_status)]]} />
-                {!!p.family?.length && <ul className="mt-4 grid gap-2 sm:grid-cols-2">{p.family.map((m, i) => <li key={i} className="rounded-lg bg-zinc-50 p-3 text-sm"><strong>{label(m.relation)}</strong>{m.is_alive === false && ' (late)'}<div className="text-muted">{[m.occupation?.name, m.occupation_detail, m.marital_status && label(m.marital_status), m.note].filter(Boolean).join(' · ') || '—'}</div></li>)}</ul>}
-              </Section>
-              {!!p.answers?.length && (
-                <Section title="Lifestyle and more">
-                  <Rows rows={p.answers.map((a) => [a.question, Array.isArray(a.value) ? a.value.join(', ') : a.value])} />
-                </Section>
+              <Box className="space-y-2 p-4">
+                <Button block icon={<Heart size={18} />} onClick={() => (token ? setInterestOpen(true) : needLogin())}>Send interest</Button>
+                {p.connected && <Button block variant="secondary" icon={<MessageCircle size={18} />} to={`/account/messages?to=${p.code}`}>Message</Button>}
+                <Button block variant="outline" icon={saved ? <BookmarkCheck size={18} className="text-primary" /> : <Bookmark size={18} />} loading={toggleSave.isPending} onClick={() => (token ? toggleSave.mutate() : needLogin())}>{saved ? 'Shortlisted' : 'Shortlist'}</Button>
+              </Box>
+              <Box className="p-4">
+                <h2 className="mb-3 flex items-center gap-2 font-bold"><Phone size={17} className="text-primary" /> Contact details</h2>
+                {!token ? <div className="space-y-3"><p className="text-sm text-muted">Log in to request this member's contact details.</p><Button size="sm" onClick={needLogin}>Log in</Button></div>
+                  : contactStatus === 'approved' && p.contact?.details ? (
+                    <dl className="space-y-2 text-sm">
+                      <div><dt className="text-muted">{p.contact.details.is_guardian ? 'Guardian' : 'Name'}</dt><dd className="font-semibold">{p.contact.details.name}{p.contact.details.relation && ` (${p.contact.details.relation})`}</dd></div>
+                      {p.contact.details.phone && <div><dt className="text-muted">Phone</dt><dd><a href={`tel:${p.contact.details.phone}`} className="font-semibold text-primary underline">{p.contact.details.phone}</a></dd></div>}
+                      {p.contact.details.email && <div><dt className="text-muted">Email</dt><dd className="break-all font-semibold">{p.contact.details.email}</dd></div>}
+                    </dl>
+                  ) : contactStatus === 'pending' ? <p className="text-sm text-muted">Your request is waiting for the member's approval.</p>
+                  : contactStatus === 'declined' ? <p className="text-sm text-muted">The member declined to share contact details.</p>
+                  : (
+                    <div className="space-y-3">
+                      <p className="flex items-start gap-2 text-sm text-muted"><Lock size={16} className="mt-0.5 shrink-0" /> Shared only after the member approves. Uses 1 contact credit.</p>
+                      <Button size="sm" block variant="outline-primary" loading={contact.isPending} onClick={() => contact.mutate()}>Request contact</Button>
+                    </div>
+                  )}
+              </Box>
+              {p.photo_locked && (
+                <p className="flex items-start gap-2 rounded-lg bg-zinc-100 p-3 text-sm text-muted">
+                  <Lock size={16} className="mt-0.5 shrink-0" />
+                  {p.photo_lock === 'private'
+                    ? <span>This member shows photos only to people whose interest they have accepted. Send an interest; once they accept, the photos open.</span>
+                    : <span>Photos open with a paid plan, or once you are connected. <Link to="/plans" className="font-semibold text-primary underline">See plans</Link></span>}
+                </p>
+              )}
+              {token && (
+                <div className="flex flex-wrap gap-4 px-1 text-sm">
+                  <button onClick={() => setReportOpen(true)} className="flex items-center gap-1.5 font-semibold text-muted hover:text-ink"><Flag size={15} /> Report</button>
+                  <button onClick={() => { if (window.confirm('Block this member? You will not see each other any more.')) block.mutate(undefined, { onSuccess: () => navigate('/search') }); }} className="flex items-center gap-1.5 font-semibold text-muted hover:text-red-600"><Ban size={15} /> Block</button>
+                </div>
               )}
             </>
           )}
-
-          {token && !isOwn && (
-            <div className="flex flex-wrap gap-4 text-sm">
-              <button onClick={() => setReportOpen(true)} className="flex items-center gap-1.5 font-semibold text-muted hover:text-ink"><Flag size={15} /> Report profile</button>
-              <button onClick={() => { if (window.confirm('Block this member? You will not see each other any more.')) block.mutate(undefined, { onSuccess: () => navigate('/search') }); }} className="flex items-center gap-1.5 font-semibold text-muted hover:text-red-600"><Ban size={15} /> Block</button>
-            </div>
-          )}
-          <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"><ShieldAlert size={18} className="mt-0.5 shrink-0" />Never send money to anyone you meet here. Meet in public places with family. <Link to="/safety" className="font-semibold underline">Safety tips</Link></p>
-        </div>
+          <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"><ShieldAlert size={18} className="mt-0.5 shrink-0" /><span>Never send money to anyone you meet here. Meet in public places with family. <Link to="/safety" className="font-semibold underline">Safety tips</Link></span></p>
+        </aside>
       </div>
 
       <Modal open={interestOpen} onClose={() => setInterestOpen(false)} title="Send interest"

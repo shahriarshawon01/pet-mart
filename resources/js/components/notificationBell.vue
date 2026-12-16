@@ -108,7 +108,7 @@
 
                 <footer class="pm-notify-foot">
                     <router-link v-if="site !== 'matrimony'" to="/admin/pet-mart/moderation" @click.native="open = false">
-                        <i class="fa-solid fa-paw"></i> PetMart queue
+                        <i class="fa-solid fa-paw"></i> Pet Hub queue
                     </router-link>
                     <router-link v-if="site !== 'pet'" to="/admin/matrimony/dashboard" @click.native="open = false">
                         <i class="fa-solid fa-ring"></i> Matrimony dashboard
@@ -125,8 +125,8 @@ const BASE = 'api/v1/admin/notifications';
 const SITE_KEY = 'pm_bell_site';
 
 const SITES = {
-    pet: { label: 'PetMart', icon: 'fa-solid fa-paw', tone: 'is-pet' },
-    matrimony: { label: 'Matrimony', icon: 'fa-solid fa-ring', tone: 'is-matrimony' },
+    pet: { label: 'Pet Hub', icon: 'fa-solid fa-paw', tone: 'is-pet' },
+    matrimony: { label: 'Matrimonial', icon: 'fa-solid fa-ring', tone: 'is-matrimony' },
 };
 
 // Icon shown when an alert has no image
@@ -171,8 +171,8 @@ export default {
             tabs: [{ value: 'all', label: 'All' }, { value: 'unread', label: 'Unread' }],
             siteTabs: [
                 { value: 'all', label: 'All sites' },
-                { value: 'pet', label: 'PetMart', icon: SITES.pet.icon },
-                { value: 'matrimony', label: 'Matrimony', icon: SITES.matrimony.icon },
+                { value: 'pet', label: 'Pet Hub', icon: SITES.pet.icon },
+                { value: 'matrimony', label: 'Matrimonial', icon: SITES.matrimony.icon },
             ],
             items: [],
             page: 1,

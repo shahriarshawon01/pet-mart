@@ -25,6 +25,9 @@ use Illuminate\Support\Facades\DB;
  */
 class MatrimonySeeder extends Seeder
 {
+    /** Default receiving number for bKash, Nagad and Rocket (given by the owner, 17 Dec 2026). Change it in admin → Plans → Payment methods. */
+    public const DEFAULT_PAYMENT_NUMBER = '01641959086';
+
     public function run(): void
     {
         app(SiteContext::class)->set('matrimony');
@@ -68,10 +71,12 @@ class MatrimonySeeder extends Seeder
         }
 
         $features = [
+            'profile_view' => ['Profile views', 'quota', 'Open the full profile of different members'],
             'contact_request' => ['Contact requests', 'quota', 'Ask to see a member\'s contact details'],
             'send_interest' => ['Send interest', 'quota', 'Send an interest to a member'],
             'chat' => ['Chat', 'boolean', 'Message members who accepted your interest'],
             'profile_highlight' => ['Profile highlight', 'boolean', 'Shown first in search results'],
+            'view_photos' => ['View photos', 'boolean', 'See other members\' photos without blur'],
         ];
         $featureIds = [];
         $order = 0;
@@ -82,9 +87,9 @@ class MatrimonySeeder extends Seeder
         // [code, name, price, days, public, [feature => quota|true]]
         $plans = [
             ['free', 'Free', 0, null, false, ['send_interest' => 5]],
-            ['basic', 'Basic', 499, 30, true, ['send_interest' => 30, 'contact_request' => 5, 'chat' => true]],
-            ['standard', 'Standard', 1499, 90, true, ['send_interest' => 100, 'contact_request' => 20, 'chat' => true]],
-            ['premium', 'Premium', 2999, 180, true, ['send_interest' => null, 'contact_request' => 50, 'chat' => true, 'profile_highlight' => true]],
+            ['basic', 'Basic', 499, 30, true, ['profile_view' => 20, 'send_interest' => 30, 'contact_request' => 5, 'chat' => true, 'view_photos' => true]],
+            ['standard', 'Standard', 1499, 90, true, ['profile_view' => 60, 'send_interest' => 100, 'contact_request' => 20, 'chat' => true, 'view_photos' => true]],
+            ['premium', 'Premium', 2999, 180, true, ['profile_view' => 150, 'send_interest' => null, 'contact_request' => 50, 'chat' => true, 'profile_highlight' => true, 'view_photos' => true]],
         ];
         foreach ($plans as $i => [$code, $name, $price, $days, $public, $grants]) {
             $plan = Plan::firstOrCreate(['code' => $code], [
@@ -99,9 +104,9 @@ class MatrimonySeeder extends Seeder
 
         foreach ([['bkash', 'bKash'], ['nagad', 'Nagad'], ['rocket', 'Rocket']] as $i => [$key, $name]) {
             PaymentMethod::firstOrCreate(['key' => $key], [
-                'type' => 'manual', 'display_name' => $name, 'account_number' => null, 'account_type' => 'personal',
-                'instructions' => "Use \"Send Money\" in the {$name} app to the number shown, for the exact plan amount. Then enter your number and the Transaction ID (TrxID) and upload a screenshot.",
-                'is_active' => false, 'sort_order' => $i,
+                'type' => 'manual', 'display_name' => $name, 'account_number' => self::DEFAULT_PAYMENT_NUMBER, 'account_type' => 'personal',
+                'instructions' => null, // the app shows the payment steps
+                'is_active' => true, 'sort_order' => $i,
             ]);
         }
 
@@ -133,7 +138,7 @@ class MatrimonySeeder extends Seeder
     private function siteSettings(): void
     {
         $settings = [
-            ['general', 'site_name', 'text', 'Site name', 'Biye'],
+            ['general', 'site_name', 'text', 'Site name', 'Matrimonial'],
             ['general', 'site_tagline', 'text', 'Tagline', 'Find a life partner, the respectful way'],
             ['homepage', 'home_hero_banner', 'image', 'Homepage banner image', null],
             ['homepage', 'home_hero_badge', 'text', 'Banner badge text', 'Every profile reviewed by our team'],
@@ -142,11 +147,15 @@ class MatrimonySeeder extends Seeder
             ['contact', 'contact_phone', 'text', 'Support phone', null],
             ['contact', 'contact_email', 'email', 'Support email', null],
             ['social', 'facebook_url', 'url', 'Facebook page URL', null],
+            ['social', 'linkedin_url', 'url', 'LinkedIn page URL', null],
+            ['social', 'youtube_url', 'url', 'YouTube channel URL', null],
+            ['social', 'instagram_url', 'url', 'Instagram page URL', null],
+            ['social', 'whatsapp_number', 'text', 'WhatsApp number', null],
             ['footer', 'footer_about', 'textarea', 'Footer: about text', 'Moderated biodata, verified members and contact details shared only with consent.'],
             ['footer', 'footer_help_title', 'text', 'Footer: help section heading', 'Help'],
             ['footer', 'footer_notice_title', 'text', 'Footer: notice box title', 'Stay safe'],
             ['footer', 'footer_notice_text', 'textarea', 'Footer: notice box text', 'Never send money to anyone you meet here. Meet in public places with family.'],
-            ['footer', 'footer_copyright', 'text', 'Footer: copyright name', 'Biye'],
+            ['footer', 'footer_copyright', 'text', 'Footer: copyright name', 'Matrimonial'],
         ];
 
         foreach ($settings as [$group, $key, $type, $label, $default]) {

@@ -12,6 +12,16 @@
             </div>
         </div>
 
+        <!-- Each website has its own settings: make it obvious which one is being edited. -->
+        <div class="gs-site" role="group" aria-label="Website to edit">
+            <span class="gs-site-label"><i class="fa-solid fa-globe"></i> You are editing</span>
+            <div class="gs-site-tabs">
+                <button v-for="s in siteOptions" :key="s.key" type="button" :class="{ 'is-active': workspace === s.key }" :aria-pressed="workspace === s.key" @click="switchSite(s.key)">{{ s.label }}</button>
+            </div>
+            <span v-if="canEdit" class="gs-site-note">Changes here show only on the <strong>{{ currentSiteLabel }}</strong> website.</span>
+            <span v-else class="gs-site-note"><i class="fa-solid fa-eye"></i> View only: your role cannot change settings.</span>
+        </div>
+
         <div v-if="loading" class="row g-4">
             <div class="col-lg-3"><div class="pm-card placeholder-glow p-3"><span v-for="i in 5" :key="i" class="placeholder col-12 rounded mb-2" style="height: 40px"></span></div></div>
             <div class="col-lg-9"><div class="pm-card placeholder-glow p-4"><span v-for="i in 4" :key="i" class="placeholder col-12 rounded mb-3" style="height: 56px"></span></div></div>
@@ -126,12 +136,12 @@
                                             </div>
                                         </div>
                                         <div class="d-flex flex-wrap gap-2 align-items-center mt-2">
-                                            <label class="btn btn-sm btn-primary mb-0" :class="{ disabled: uploading[item.key] }">
+                                            <label v-if="canEdit" class="btn btn-sm btn-primary mb-0" :class="{ disabled: uploading[item.key] }">
                                                 <i class="fa-solid fa-arrow-up-from-bracket"></i> {{ item.image_url ? 'Replace image' : 'Upload image' }}
                                                 <input :id="'set-' + item.key" type="file" class="d-none" accept="image/jpeg,image/png,image/webp" :disabled="uploading[item.key]" @change="onPick(item, $event)">
                                             </label>
                                             <a v-if="item.image_url" :href="item.image_url" target="_blank" rel="noopener" class="btn btn-sm btn-light"><i class="fa-solid fa-expand"></i> Full size</a>
-                                            <button v-if="item.image_url" type="button" class="btn btn-sm btn-outline-danger" :disabled="uploading[item.key]" @click="removeImage(item)">
+                                            <button v-if="item.image_url && canEdit" type="button" class="btn btn-sm btn-outline-danger" :disabled="uploading[item.key]" @click="removeImage(item)">
                                                 <i class="fa-regular fa-trash-can"></i> Remove
                                             </button>
                                             <span class="form-text ms-auto">JPG, PNG or WebP · max 5 MB · at least 800 × 300 px</span>
@@ -154,6 +164,7 @@
                                                 v-if="item.type === 'textarea'"
                                                 :id="'set-' + item.key"
                                                 v-model="item.value"
+                                                :readonly="!canEdit"
                                                 rows="3"
                                                 class="form-control"
                                                 :class="{ 'is-invalid': errors[item.key] }"
@@ -165,6 +176,7 @@
                                                 v-else
                                                 :id="'set-' + item.key"
                                                 v-model="item.value"
+                                                :readonly="!canEdit"
                                                 :type="item.type === 'email' ? 'email' : item.type === 'url' ? 'url' : 'text'"
                                                 class="form-control"
                                                 :class="{ 'is-invalid': errors[item.key] }"
@@ -188,7 +200,7 @@
                     </section>
 
                     <transition name="gs-bar">
-                        <div v-if="dirtyCount" class="gs-savebar" role="region" aria-label="Unsaved changes">
+                        <div v-if="dirtyCount && canEdit" class="gs-savebar" role="region" aria-label="Unsaved changes">
                             <span><i class="fa-solid fa-circle-info"></i> {{ dirtyCount }} unsaved change{{ dirtyCount === 1 ? '' : 's' }}</span>
                             <div class="d-flex gap-2">
                                 <button type="button" class="btn btn-light" :disabled="saving" @click="discard">Discard</button>
@@ -205,6 +217,7 @@
 </template>
 
 <script>
+import { SITES } from "../../components/siteSwitcher";
 const GROUPS = {
     general: { label: 'General', icon: 'fa-solid fa-store', color: 'var(--pm-c-emerald)', description: 'Your marketplace name and tagline.' },
     homepage: { label: 'Homepage', icon: 'fa-solid fa-house', color: 'var(--pm-c-sky)', description: 'The banner and heading visitors see first.' },
@@ -232,14 +245,18 @@ export default {
             dragKey: null,
             help: {
                 site_name: 'Shown in the header and browser tab.',
-                site_tagline: 'A short line describing PetMart.',
+                site_tagline: 'A short line describing Pet Hub.',
                 home_hero_banner: 'Wide photo behind the homepage heading. Best at 1920 × 700 px with the subject in the centre.',
                 home_hero_badge: 'Small label above the heading.',
                 home_hero_title: 'Main homepage heading. The last word is highlighted in green.',
                 home_hero_subtitle: 'One or two sentences under the heading.',
-                contact_phone: 'Shown on the Contact page, e.g. 01712345678.',
+                contact_phone: '11-digit mobile number, shown in the footer and Contact page, e.g. 01712345678.',
                 contact_email: 'Shown on the Contact page.',
-                facebook_url: 'Full link to your Facebook page.',
+                facebook_url: 'Full link to your Facebook page. Leave empty to hide it.',
+                linkedin_url: 'Full link to your LinkedIn page. Leave empty to hide it.',
+                youtube_url: 'Full link to your YouTube channel. Leave empty to hide it.',
+                instagram_url: 'Full link to your Instagram page. Leave empty to hide it.',
+                whatsapp_number: '11-digit mobile number, e.g. 01712345678. Leave empty to hide it.',
                 footer_about: 'Short description in the footer.',
                 footer_help_title: 'Heading above the help links.',
                 footer_notice_title: 'Title of the safety notice box.',
@@ -259,6 +276,22 @@ export default {
         };
     },
     computed: {
+        /** Admins with only the view permission see the settings read-only. */
+        canEdit() {
+            return this.can('general_setting_update');
+        },
+        workspace() {
+            return this.$store.state.workspace;
+        },
+        /** Websites this admin can open (same rule as the top-bar switcher). */
+        siteOptions() {
+            const names = ((this.Config && this.Config.menus) || []).map((m) => m.name);
+            return SITES.filter((s) => names.includes(s.menu));
+        },
+        currentSiteLabel() {
+            const s = SITES.find((x) => x.key === this.workspace);
+            return s ? s.label : this.workspace;
+        },
         groupNames() {
             return Object.keys(this.groups).sort((a, b) => {
                 const ia = ORDER.indexOf(a), ib = ORDER.indexOf(b);
@@ -318,6 +351,14 @@ export default {
         },
         defaultHint(item) {
             if (item.type === 'email') return 'support@example.com';
+            const social = {
+                facebook_url: 'https://www.facebook.com/yourpage',
+                linkedin_url: 'https://www.linkedin.com/company/yourpage',
+                youtube_url: 'https://www.youtube.com/@yourchannel',
+                instagram_url: 'https://www.instagram.com/yourpage',
+                whatsapp_number: '01XXXXXXXXX',
+            };
+            if (social[item.key]) return social[item.key];
             if (item.type === 'url') return 'https://';
             return 'Website default';
         },
@@ -328,6 +369,14 @@ export default {
         },
         errorMessage(err, fallback) {
             return this.httpErrorMessage(err, fallback);
+        },
+        switchSite(site) {
+            if (site === this.workspace) return;
+            if (this.dirtyCount && !window.confirm('You have unsaved changes. Switch website and discard them?')) return;
+            this.$store.commit('workspace', site);
+            this.axios.defaults.headers.common['X-Site'] = site;
+            this.$root.$emit('notifications:refresh');
+                        this.load();
         },
         onSiteChanged() {
             if (this.dirtyCount) this.$toastr('warning', 'Unsaved changes were discarded when you switched website.', 'Settings');
@@ -358,6 +407,20 @@ export default {
             });
             if (!Object.keys(settings).length) return;
 
+            // Phone settings: 11-digit mobile number (the server checks the same).
+            const local = {};
+            ['contact_phone', 'whatsapp_number'].forEach((k) => {
+                const msg = settings[k] ? this.bdPhoneError(settings[k], false) : '';
+                if (msg) local[k] = msg;
+            });
+            if (Object.keys(local).length) {
+                this.errors = local;
+                const firstGroup = this.groupNames.find((g) => this.groupHasErrors(g));
+                if (firstGroup) this.active = firstGroup;
+                this.$toastr('warning', Object.values(local)[0], 'Check the highlighted fields');
+                return;
+            }
+
             this.saving = true;
             this.errors = {};
             this.axios.post(this.urlGenerate('api/general_setting'), { settings })
@@ -384,16 +447,19 @@ export default {
                 .finally(() => { this.saving = false; });
         },
         openPicker(item) {
+            if (!this.canEdit) return;
             if (this.uploading[item.key]) return;
             const input = document.getElementById('set-' + item.key);
             if (input) input.click();
         },
         onPick(item, event) {
+            if (!this.canEdit) return;
             const file = event.target.files && event.target.files[0];
             event.target.value = '';
             if (file) this.uploadImage(item, file);
         },
         onDrop(item, event) {
+            if (!this.canEdit) return;
             this.dragKey = null;
             const file = event.dataTransfer.files && event.dataTransfer.files[0];
             if (file) this.uploadImage(item, file);
@@ -425,6 +491,7 @@ export default {
                 .finally(() => this.$set(this.uploading, item.key, false));
         },
         removeImage(item) {
+            if (!this.canEdit) return;
             this.confirmBox((ok) => {
                 if (!ok) return;
                 this.$set(this.uploading, item.key, true);
@@ -461,6 +528,12 @@ export default {
 </script>
 
 <style scoped>
+.gs-site { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 20px; padding: 12px 16px; border: 1px solid #fecdd3; border-radius: 14px; background: #fff1f2; }
+.gs-site-label { font-weight: 700; font-size: 14px; color: #9f1239; }
+.gs-site-tabs { display: inline-flex; padding: 3px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 1px #fecdd3; }
+.gs-site-tabs button { border: 0; background: transparent; padding: 6px 16px; border-radius: 8px; font-weight: 600; font-size: 14px; color: #3f3f46; }
+.gs-site-tabs button.is-active { background: #e11d48; color: #fff; }
+.gs-site-note { font-size: 13px; color: #71717a; }
 .gs-nav {
     padding: 8px;
     position: sticky;

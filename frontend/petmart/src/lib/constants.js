@@ -1,4 +1,4 @@
-export const APP_NAME = 'PetMart';
+export const APP_NAME = 'Pet Hub';
 export const APP_TAGLINE = 'Bangladesh Pet Marketplace';
 
 // Values must match the backend enum on products.listing_type

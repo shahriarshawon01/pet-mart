@@ -15,7 +15,7 @@ export function BottomNav() {
   const { token } = useAuth();
   if (!token) return null;
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-white pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Member">
+    <nav className="fixed inset-x-0 bottom-0 z-40 print:hidden border-t border-border bg-white pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Member">
       <ul className="grid grid-cols-5">
         {ITEMS.map(({ to, label, icon: Icon }) => (
           <li key={to}>

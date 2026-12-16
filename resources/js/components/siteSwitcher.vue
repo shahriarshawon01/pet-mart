@@ -15,8 +15,8 @@
  * header (app/Core/Sites/Middleware/SetSite). Opening a link of the other website switches automatically.
  */
 export const SITES = [
-    { key: 'pet', label: 'PetMart', menu: 'marketplace', home: '/admin/dashboard' },
-    { key: 'matrimony', label: 'Matrimony', menu: 'matrimony', home: '/admin/matrimony/dashboard' },
+    { key: 'pet', label: 'Pet Hub', menu: 'marketplace', home: '/admin/dashboard' },
+    { key: 'matrimony', label: 'Matrimonial', menu: 'matrimony', home: '/admin/matrimony/dashboard' },
 ];
 
 /** The website a screen belongs to, or null for shared and global screens. */
@@ -47,6 +47,18 @@ export default {
         sites() {
             const names = ((this.Config && this.Config.menus) || []).map((m) => m.name);
             return SITES.filter((s) => names.includes(s.menu));
+        },
+    },
+    watch: {
+        /** An admin without the remembered website (e.g. Matrimonial-only staff) is moved to one they may use. */
+        sites: {
+            immediate: true,
+            handler(list) {
+                if (!list.length || list.some((s) => s.key === this.workspace)) return;
+                this.$store.commit('workspace', list[0].key);
+                this.axios.defaults.headers.common['X-Site'] = list[0].key;
+                if (routeSite(this.$route) !== list[0].key) this.$router.push(list[0].home).catch(() => {});
+            },
         },
     },
     mounted() {

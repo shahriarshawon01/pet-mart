@@ -63,7 +63,7 @@
             <table class="table table-sm align-middle">
                 <thead><tr><th>Feature</th><th>Included</th><th>Limit (empty = unlimited)</th></tr></thead>
                 <tbody>
-                    <tr v-for="f in features" :key="f.id">
+                    <tr v-for="f in matrixFeatures" :key="f.id">
                         <td>{{ f.name }}<div class="small text-muted">{{ f.key }}</div></td>
                         <td><input v-model="planForm.matrix[f.id].enabled" type="checkbox"></td>
                         <td><input v-if="f.type === 'quota'" v-model.number="planForm.matrix[f.id].quota" type="number" min="0" class="form-control form-control-sm" :disabled="!planForm.matrix[f.id].enabled"></td>
@@ -96,6 +96,13 @@ export default {
     components: { FormModal },
     data() {
         return { plans: [], features: [], methods: [], planForm: { matrix: {} }, methodForm: {} };
+    },
+    computed: {
+        // The plan modal is rendered (hidden) from the start: only list features that have a row in the form,
+        // otherwise planForm.matrix[f.id] is undefined after the first load and the whole page fails to render.
+        matrixFeatures() {
+            return this.features.filter((f) => this.planForm.matrix && this.planForm.matrix[f.id]);
+        },
     },
     methods: {
         load() {

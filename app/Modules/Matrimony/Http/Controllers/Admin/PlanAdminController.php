@@ -94,6 +94,12 @@ class PlanAdminController extends AdminController
             'sort_order' => ['nullable', 'integer', 'between:0,999'],
         ]);
         abort_if($data['is_active'] && ($data['type'] ?? $method->type) === 'manual' && blank($data['account_number'] ?? $method->account_number), 422, 'Add the account number before turning on a manual payment method.');
+        // Mobile-banking numbers (bKash, Nagad, Rocket) must be a real Bangladesh mobile number; bank accounts are free text.
+        if (filled($data['account_number'] ?? null) && ($data['account_type'] ?? null) !== 'bank') {
+            $data['account_number'] = preg_replace('/[\s-]+/', '', $data['account_number']);
+            // 11-digit mobile number; Rocket account numbers add one check digit (12 digits).
+            abort_unless(preg_match('/^01[3-9]\d{8}\d?$/', $data['account_number']), 422, 'Enter a valid mobile number, e.g. 01712345678 (Rocket numbers may have one extra digit at the end).');
+        }
 
         $method->fill($data)->save();
         Audit::record('billing.payment_method.saved', $method, ['account_number' => $method->account_number, 'is_active' => $method->is_active]);

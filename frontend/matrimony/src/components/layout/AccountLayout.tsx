@@ -10,7 +10,7 @@ const LINKS = [
   { to: '/account/shortlist', label: 'Shortlist', icon: Bookmark },
   { to: '/account/messages', label: 'Messages', icon: MessageCircle },
   { to: '/account/plan', label: 'My plan', icon: CreditCard },
-  { to: '/account/verification', label: 'Verification', icon: ShieldCheck },
+  { to: '/account/verification', label: 'NID verification', icon: ShieldCheck },
   { to: '/account/blocked', label: 'Blocked', icon: Ban },
   { to: '/account/settings', label: 'Settings', icon: Settings },
 ];

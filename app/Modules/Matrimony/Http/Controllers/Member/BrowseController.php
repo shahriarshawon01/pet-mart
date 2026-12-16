@@ -4,6 +4,7 @@ namespace App\Modules\Matrimony\Http\Controllers\Member;
 
 use App\Modules\Matrimony\Enums\MaritalStatus;
 use App\Modules\Matrimony\Http\Controllers\MatrimonyController;
+use App\Modules\Matrimony\Models\Profile;
 use App\Modules\Matrimony\Models\ProfileView;
 use App\Modules\Matrimony\Services\AccessPolicy;
 use App\Modules\Matrimony\Services\ProfilePresenter;
@@ -12,7 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/** Search and profile pages. Guests may browse with limited detail (initials, no locked photos, no contact). */
+/** Search and profile pages. Guests may browse cards (initials, blurred photos); opening a profile needs a plan. */
 class BrowseController extends MatrimonyController
 {
     public function __construct(private ProfilePresenter $presenter, private AccessPolicy $access) {}
@@ -54,16 +55,28 @@ class BrowseController extends MatrimonyController
         );
     }
 
+    /**
+     * A full profile needs a login, the member's own biodata, and a paid plan with profile views left
+     * (one credit per new profile; see AccessPolicy::openProfile). The app sends the member to the plans page on 402.
+     */
     public function show(Request $request, string $code): JsonResponse
     {
         $profile = $this->findByCode($code);
-        $viewer = $this->optionalProfile($request);
+        $user = $this->optionalUser($request);
+        if (! $user) {
+            return $this->fail('Please log in to open profiles.', 401, 'LOGIN_REQUIRED');
+        }
+        $viewer = Profile::where('user_id', $user->id)->first();
+        if (! $viewer) {
+            return $this->fail('Please create your biodata before opening profiles.', 403, 'PROFILE_REQUIRED');
+        }
         abort_unless($this->access->canView($viewer, $profile), 404);
 
-        if ($viewer && $viewer->id !== $profile->id) {
+        if ($viewer->id !== $profile->id) {
+            $this->access->openProfile($viewer, $profile); // 402 QUOTA_EXCEEDED when no views are left
             ProfileView::insertOrIgnore(['viewer_profile_id' => $viewer->id, 'viewed_profile_id' => $profile->id, 'viewed_on' => now()->toDateString()]);
         }
 
-        return $this->ok($viewer ? $this->presenter->detail($profile, $viewer) : $this->presenter->card($profile, null) + ['guest' => true]);
+        return $this->ok($this->presenter->detail($profile, $viewer));
     }
 }

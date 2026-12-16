@@ -19,7 +19,7 @@ export default function SafetyTips() {
         <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 sm:p-6 flex items-start gap-4">
           <AlertTriangle className="text-amber-600 shrink-0 mt-0.5" size={24} />
           <div>
-            <h3 className="font-bold text-amber-900 text-base">Golden Rule of PetMart</h3>
+            <h3 className="font-bold text-amber-900 text-base">Golden Rule of Pet Hub</h3>
             <p className="text-amber-800 text-sm mt-1">
               Never send advance bKash/Nagad money for "booking", "courier transportation charges", or "vaccination deposits" before physically inspecting the animal in person.
             </p>
