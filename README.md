@@ -32,13 +32,13 @@ The repository contains:
 
 In the admin panel, the switcher in the top bar chooses which website you work on (Pet Hub or Matrimonial). The General settings page also has its own "You are editing" box, so check it before saving.
 
-### Production layout (planned)
+### Production layout (sebadut.com; the main domain keeps its own landing page)
 
-| Address (example) | Serves | Folder to deploy |
+| Address | Serves | Folder to deploy |
 |---|---|---|
-| `https://example.com` or `https://pet.example.com` | Pet Hub customer site | `frontend/petmart/dist` |
-| `https://matrimonial.example.com` | Matrimonial customer site | `frontend/matrimony/dist` |
-| `https://api.example.com` | Laravel API and admin panel (`/admin`) | project root, document root = `public/` |
+| `https://pethub.sebadut.com` | Pet Hub customer site | `frontend/petmart/dist` |
+| `https://matrimonial.sebadut.com` | Matrimonial customer site | `frontend/matrimony/dist` |
+| `https://api.sebadut.com` | Laravel API and admin panel (`/admin`) | project root, document root = `public/` |
 
 Launch plan, open decisions and day-one admin data: [`docs/GO_LIVE_PLAN.md`](docs/GO_LIVE_PLAN.md).
 
@@ -500,6 +500,19 @@ The database seeder (`php artisan db:seed`) creates the following accounts. The 
 
 > **Note**: Admin login via web session is available at `/login`. Seller and Buyer accounts authenticate via the React Frontend or REST API `/api/v1/auth/login`.
 
+**Matrimonial demo members** (development only, each seeder skips itself in production):
+
+| Seeder | Members (log in with OTP) | What it adds |
+| :--- | :--- | :--- |
+| `MatrimonyDemoSeeder` | `01300000001` – `01300000016` | Cartoon photos, interests, chat, payments, reports, leads. |
+| `MatrimonyShowcaseSeeder` | `01300000101` – `01300000118` | Realistic photos for client demos, plus photo and NID queues (pending, approved, rejected). The faces in `database/demo/faces` are AI-generated, not real people. That folder is git-ignored: copy it by hand to another machine first, otherwise the seeder skips itself. NID cards are drawn with a "SPECIMEN · NOT VALID" stamp. |
+
+```bash
+php artisan db:seed --class="App\Modules\Matrimony\Database\seeders\MatrimonyShowcaseSeeder"
+```
+
+The OTP is written to `storage/logs/laravel.log` in development.
+
 ---
 
 ## ⚙️ Environment Variables Guide
@@ -536,7 +549,7 @@ QUEUE_CONNECTION=sync
 
 # Customer site API addresses (in each site's own .env, fixed at build time)
 # frontend/petmart/.env:    VITE_API_BASE_URL=http://localhost:8000/api/v1
-# frontend/matrimony/.env:  VITE_API_BASE_URL=   (empty in development; https://api.example.com/api/v1/matrimony in production)
+# frontend/matrimony/.env:  VITE_API_BASE_URL=   (empty in development; https://api.sebadut.com/api/v1/matrimony in production)
 ```
 
 ---

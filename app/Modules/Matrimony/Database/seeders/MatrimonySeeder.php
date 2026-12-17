@@ -120,6 +120,7 @@ class MatrimonySeeder extends Seeder
             ['interest_received', 'Interest received', '{code} প্রোফাইল থেকে আপনি একটি আগ্রহ পেয়েছেন।'],
             ['contact_request_received', 'Contact request', '{code} প্রোফাইল আপনার যোগাযোগের তথ্য দেখতে চেয়েছে। অ্যাপে গিয়ে অনুমতি দিন বা বাতিল করুন।'],
             ['contact_request_approved', 'Contact request approved', '{code} প্রোফাইলের যোগাযোগের তথ্য এখন আপনার জন্য খোলা।'],
+            ['profile_corrected', 'Profile corrected by staff', 'আপনার বায়োডাটা ({code}) আমাদের টিম সংশোধন করেছে। কোনো প্রশ্ন থাকলে আমাদের সাথে যোগাযোগ করুন।'],
             ['plan_expiring', 'Plan expiring', 'আপনার {plan} প্ল্যানের মেয়াদ {days} দিনের মধ্যে শেষ হবে।'],
         ];
         foreach ($templates as [$key, $name, $bn]) {

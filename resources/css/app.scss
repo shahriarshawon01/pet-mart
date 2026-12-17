@@ -2198,6 +2198,11 @@ a {
 /* ===================================================================
    Toasts and SweetAlert
    =================================================================== */
+/* Bootstrap 5 hides every `.toast` without `.show`; vue-toastr never adds it, so its messages were invisible on desktop. */
+.toast-container .toast:not(.show) {
+    display: flex;
+}
+
 .toast-container .toast {
     border-radius: 12px !important;
     box-shadow: var(--pm-shadow-lg) !important;

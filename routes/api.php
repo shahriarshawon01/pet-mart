@@ -142,11 +142,11 @@ Route::middleware(['web', 'admin', 'site'])->group(function () {
 });
 
 Route::prefix('v1')->group(function () {
-    Route::middleware('throttle:10,1')->group(function () {
+    Route::middleware('throttle:auth')->group(function () { // per phone and per IP, see AppServiceProvider
         Route::post('/auth/register', [AuthController::class, 'register']);
         Route::post('/auth/login', [AuthController::class, 'login']);
     });
-    Route::middleware('throttle:5,1')->group(function () {
+    Route::middleware('throttle:otp')->group(function () {
         Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
         Route::post('/auth/verify-otp', [AuthController::class, 'verifyOtp']);
         Route::post('/auth/reset-password', [AuthController::class, 'resetPassword']);

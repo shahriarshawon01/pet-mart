@@ -1,6 +1,8 @@
 import type { Lookup } from './types';
 
 export const SITE_NAME = import.meta.env.VITE_SITE_NAME || 'Matrimonial';
+/** The company's main domain, printed on every downloaded biodata so readers know where it came from. */
+export const COMPANY_DOMAIN = import.meta.env.VITE_COMPANY_DOMAIN || 'sebadut.com';
 
 const words = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 export const label = (value?: string | null) => (value ? words(value) : '—');

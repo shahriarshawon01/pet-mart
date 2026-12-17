@@ -7,15 +7,16 @@ description: Step-by-step runbook for putting this platform (Laravel API + admin
 
 Runbook for the first deployment and for later updates. Background, hosting requirements and the reasons behind each step are in [docs/DEPLOY_CPANEL.md](../../../docs/DEPLOY_CPANEL.md); this file is the ordered checklist.
 
-**Assumptions** (change them to the real values before starting):
+**Addresses** (agreed 17 December 2026: main domain `sebadut.com`, each product on its own subdomain). Why it is laid out this way: [docs/DEPLOY_CPANEL.md](../../../docs/DEPLOY_CPANEL.md) sections 1 and 2.
 
-| Placeholder | Meaning | Example |
+| Address | Serves | Document root |
 |---|---|---|
-| `USER` | cPanel account name | `sebadut` |
-| `api.example.com` | Laravel API and admin panel | `api.sebadut.com` |
-| `example.com` | Pet Hub customer site | `sebadut.com` |
-| `matrimonial.example.com` | Matrimonial customer site | `matrimonial.sebadut.com` |
-| `/home/USER/platform` | Laravel code, **outside** `public_html` | |
+| `sebadut.com` | Existing Seba Dut landing page. **Not touched by this deployment** | `/home/USER/public_html` |
+| `pethub.sebadut.com` | Pet Hub customer site | `/home/USER/pethub.sebadut.com` |
+| `matrimonial.sebadut.com` | Matrimonial customer site | `/home/USER/matrimonial.sebadut.com` |
+| `api.sebadut.com` | Laravel API and admin panel | `/home/USER/platform/public` |
+
+`USER` is the cPanel account name. The Laravel code lives in `/home/USER/platform`, **outside** `public_html`. After launch, add the two site links to the landing page.
 
 ## Rules while doing this
 
@@ -43,11 +44,11 @@ npm ci && npm run prod                       # admin panel assets → public/js,
 
 cd frontend/petmart
 npm ci
-VITE_API_BASE_URL=https://api.example.com/api/v1 npm run build
+VITE_API_BASE_URL=https://api.sebadut.com/api/v1 npm run build
 
 cd ../matrimony
 npm ci
-VITE_API_BASE_URL=https://api.example.com/api/v1/matrimony VITE_SITE_NAME=Matrimonial npm run build
+VITE_API_BASE_URL=https://api.sebadut.com/api/v1/matrimony VITE_SITE_NAME=Matrimonial VITE_COMPANY_DOMAIN=sebadut.com npm run build
 cd ../..
 ```
 
@@ -55,7 +56,7 @@ Check: `frontend/petmart/dist/.htaccess` and `frontend/matrimony/dist/.htaccess`
 
 ## Step 2. Prepare cPanel
 
-1. **MultiPHP Manager**: set PHP **8.2 or 8.3** for `api.example.com`.
+1. **MultiPHP Manager**: set PHP **8.2 or 8.3** for `api.sebadut.com`.
 2. **Select PHP Version → Extensions**: enable `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `curl`, `xml`, `dom`, `tokenizer`, `ctype`, `exif`, `gd` (with WebP).
 3. **MultiPHP INI Editor**: `upload_max_filesize = 8M`, `post_max_size = 10M`, `memory_limit = 256M`.
 4. **Terminal** (or SSH) must be available. If not, ask the host to enable it.
@@ -70,15 +71,17 @@ cPanel → **MySQL Databases**:
 
 ## Step 4. Domains and document roots
 
-cPanel → **Domains** → Create a new domain (untick "Share document root"):
+`sebadut.com` is the account's main domain, so it already exists with `public_html` as its root. cPanel → **Domains** → Create a new domain for each subdomain (untick "Share document root"):
 
 | Domain | Document root |
 |---|---|
-| `api.example.com` | `/home/USER/platform/public` |
-| `example.com` | `/home/USER/public_html` |
-| `matrimonial.example.com` | `/home/USER/matrimonial.example.com` |
+| `api.sebadut.com` | `/home/USER/platform/public` |
+| `pethub.sebadut.com` | `/home/USER/pethub.sebadut.com` |
+| `matrimonial.sebadut.com` | `/home/USER/matrimonial.sebadut.com` |
 
-Then **SSL/TLS Status** → Run AutoSSL so all three have HTTPS.
+If DNS is not managed by this cPanel (for example Cloudflare), add an `A` record for `api`, `pethub` and `matrimonial` pointing to the server IP shown in cPanel.
+
+Then **SSL/TLS Status** → Run AutoSSL so all three subdomains have HTTPS. Wait until each shows a valid certificate before testing.
 
 ## Step 5. Upload the Laravel code
 
@@ -112,7 +115,7 @@ In `/home/USER/platform`: `cp .env.example .env`, then edit `.env` (File Manager
 APP_NAME="Pet Hub"
 APP_ENV=production
 APP_DEBUG=false
-APP_URL=https://api.example.com
+APP_URL=https://api.sebadut.com
 
 DB_CONNECTION=mysql
 DB_HOST=localhost
@@ -121,8 +124,8 @@ DB_DATABASE=USER_platform
 DB_USERNAME=USER_platform
 DB_PASSWORD=                     # type it here, from step 3
 
-FRONTEND_URL=https://example.com
-CORS_ALLOWED_ORIGINS=https://example.com,https://matrimonial.example.com
+FRONTEND_URL=https://pethub.sebadut.com
+CORS_ALLOWED_ORIGINS=https://pethub.sebadut.com,https://matrimonial.sebadut.com
 
 SESSION_DRIVER=file
 SESSION_SECURE_COOKIE=true
@@ -135,7 +138,8 @@ SEED_DEMO_PASSWORD=
 ```
 
 - `CORS_ALLOWED_ORIGINS` must match the browser address exactly: `https://`, no trailing slash.
-- Do not set `SESSION_DOMAIN`; the admin session must stay on `api.example.com`.
+- Only the two product sites call the API, so only they are listed. The landing page makes no API calls.
+- Do not set `SESSION_DOMAIN`; the admin session must stay on `api.sebadut.com`.
 
 ## Step 7. Install the application (Terminal, in `/home/USER/platform`)
 
@@ -154,7 +158,7 @@ chmod -R 775 storage bootstrap/cache
 - `db:seed` creates the super admin **`admin@petmart.com`**. If `SEED_ADMIN_PASSWORD` was empty, it prints a random password **once** in the Terminal: copy it into your password manager straight away.
 - If `storage:link` fails, ask the host to allow symlinks. Copying the folder instead breaks every new upload.
 
-Check: `https://api.example.com/login` shows the admin login page.
+Check: `https://api.sebadut.com/login` shows the admin login page.
 
 ## Step 8. Upload the customer sites
 
@@ -162,10 +166,10 @@ File Manager → Settings → tick **Show hidden files (dotfiles)**.
 
 | Upload the contents of | To |
 |---|---|
-| `frontend/petmart/dist/` | `/home/USER/public_html/` |
-| `frontend/matrimony/dist/` | `/home/USER/matrimonial.example.com/` |
+| `frontend/petmart/dist/` | `/home/USER/pethub.sebadut.com/` |
+| `frontend/matrimony/dist/` | `/home/USER/matrimonial.sebadut.com/` |
 
-Upload the **contents** (`index.html`, `assets/`, `brand/`, `.htaccess`), not the `dist` folder itself. Without `.htaccess`, refreshing any inner page gives 404.
+Upload the **contents** (`index.html`, `assets/`, `brand/`, `.htaccess`), not the folder itself. Without `.htaccess`, refreshing any inner page gives 404. Do not upload anything to `public_html`: the landing page is already there.
 
 ## Step 9. Cron job
 
@@ -179,7 +183,7 @@ Use the PHP path cPanel shows for PHP 8.2/8.3 (often `/opt/cpanel/ea-php82/root/
 
 ## Step 10. First login and settings
 
-1. Log in at `https://api.example.com/login` as `admin@petmart.com` (password from step 6 or 7). Change the password at once.
+1. Log in at `https://api.sebadut.com/login` as `admin@petmart.com` (password from step 6 or 7). Change the password at once.
 2. Create staff roles (Admin → Access control → Roles, then Role permissions). For each role tick the permissions **and** the website menu group (Pet Hub, Matrimonial) it may work on; without the menu group the role gets 403 on that website.
 3. Remove `SEED_ADMIN_PASSWORD` and `SEED_DEMO_PASSWORD` from `.env`, then `php artisan config:cache`.
 4. Admin → **General settings**. Use the "You are editing" box to choose the website, and fill in each one (**Pet Hub**, then **Matrimonial**):
@@ -193,16 +197,21 @@ Use the PHP path cPanel shows for PHP 8.2/8.3 (often `/opt/cpanel/ea-php82/root/
 
 ## Step 11. Test on a phone before announcing
 
-- [ ] `https://example.com`: register with an 11-digit number, post a listing, approve it in admin, see it live.
+- [ ] `https://pethub.sebadut.com`: register with an 11-digit number, post a listing, approve it in admin, see it live.
 - [ ] Register again with the same number: refused with "already registered".
-- [ ] `https://matrimonial.example.com`: login, create a biodata, submit, approve in admin. Only possible once the SMS gateway (or the option chosen in `docs/GO_LIVE_PLAN.md`) is in place.
+- [ ] `https://matrimonial.sebadut.com`: login, create a biodata, submit, approve in admin. Only possible once the SMS gateway (or the option chosen in `docs/GO_LIVE_PLAN.md`) is in place.
 - [ ] On the free plan, opening a profile goes to the Plans page; photos are blurred.
 - [ ] Payment: choose a plan, pick bKash, see the number, submit a TrxID; approve it in admin → Payments; the profile-view quota and photos open.
 - [ ] Footer of both sites shows the contact phone and the social icons that were filled in.
 - [ ] Refresh an inner page (for example `/plans`) on both sites: no 404.
+- [ ] Download a biodata PDF: the Seba Dut logo and `www.sebadut.com` show top right.
 - [ ] Upload a profile photo and a listing photo: both display.
 
-## Step 12. Backups
+## Step 12. Add the links to the landing page
+
+When step 11 passes, add `https://pethub.sebadut.com` and `https://matrimonial.sebadut.com` to the existing landing page on `sebadut.com` (it is not in this repository). Check that `www.sebadut.com` also opens it, because downloaded biodata print `www.sebadut.com`.
+
+## Step 13. Backups
 
 cPanel **Backup** or JetBackup, daily: the database **and** `/home/USER/platform/storage/app` (NID scans and payment screenshots exist only there).
 
@@ -223,7 +232,7 @@ php artisan up
 ```
 
 - Changed React code: rebuild and re-upload that site's `dist/` contents (step 8).
-- Changed admin panel code: `npm run prod`, commit `public/js` and `public/css`, then pull.
+- Changed admin panel code: `npm run prod`, commit `public/js`, `public/css` and `public/mix-manifest.json`, then pull.
 - Changed settings or seed data: run only the migration; do not re-run `db:seed` unless the change note says so.
 
 ## Troubleshooting

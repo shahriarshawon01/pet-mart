@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Route;
 $code = '[A-Z]{2}-\d{6}';
 
 // ── Public ─────────────────────────────────────────────────────
-Route::middleware('throttle:5,1')->group(function () {
+Route::middleware('throttle:otp')->group(function () { // per phone and per IP, see AppServiceProvider
     Route::post('/auth/request-otp', [AuthController::class, 'requestOtp']);
     Route::post('/auth/verify-otp', [AuthController::class, 'verifyOtp']);
 });

@@ -14,6 +14,7 @@ use App\Core\Media\MediaService;
 use App\Core\Sites\Site;
 use App\Models\User;
 use App\Modules\Matrimony\Models\ContactRequest;
+use App\Modules\Matrimony\Models\Interest;
 use App\Modules\Matrimony\Models\Profile;
 use App\Modules\Matrimony\Models\ProfileContact;
 use App\Modules\Matrimony\Models\ProfileRevision;
@@ -154,6 +155,30 @@ class AdminApiTest extends TestCase
         $this->assertTrue(AuditLog::where('action', 'matrimony.profile.edited_by_staff')->where('subject_id', $id)->exists());
     }
 
+    public function test_staff_correct_gender_with_a_reason(): void
+    {
+        $this->actAs($this->makeStaff(['matrimony_profile_view', 'matrimony_profile_update']));
+        $p = $this->completeProfile(['gender' => 'female']);
+        $man = $this->completeProfile(['gender' => 'male']);
+        $interest = Interest::create(['sender_profile_id' => $man->id, 'receiver_profile_id' => $p->id, 'status' => 'pending']);
+        $request = ContactRequest::create(['requester_profile_id' => $p->id, 'target_profile_id' => $man->id, 'status' => 'pending']);
+        $basic = ['display_name' => $p->display_name, 'created_for' => 'self', 'gender' => 'male', 'birth_date' => $p->birth_date->toDateString(), 'religion_id' => $p->religion_id, 'marital_status' => 'never_married'];
+
+        $this->putJson("$this->api/profiles/{$p->id}/basic", $basic)->assertStatus(422)->assertJsonValidationErrors('reason');
+        $this->assertSame('female', $p->fresh()->gender->value);
+
+        $this->putJson("$this->api/profiles/{$p->id}/basic", $basic + ['reason' => 'Chose the wrong gender at sign-up'])->assertOk()->assertJsonPath('result.basic.gender', 'male');
+        $this->assertSame('male', $p->fresh()->gender->value);
+        $this->assertSame('withdrawn', $interest->fresh()->status);
+        $this->assertSame('cancelled', $request->fresh()->status);
+        $this->assertTrue(AuditLog::where('action', 'matrimony.profile.gender_changed')->where('subject_id', $p->id)->exists());
+        $this->assertTrue(AuditLog::where('action', 'matrimony.profile.edited_by_staff')->where('subject_id', $p->id)->where('meta->reason', 'Chose the wrong gender at sign-up')->exists());
+        $this->assertTrue(DB::table('sms_logs')->where('user_id', $p->user_id)->where('template', 'profile_corrected')->exists());
+
+        // an ordinary edit needs no reason
+        $this->putJson("$this->api/profiles/{$p->id}/basic", ['about' => 'Edited by staff'] + $basic)->assertOk();
+    }
+
     public function test_payment_queue_warns_and_approval_activates_plan(): void
     {
         $method = PaymentMethod::create(['key' => 'bkash_a', 'type' => 'manual', 'display_name' => 'bKash', 'account_number' => '01XXXXXXXXX', 'is_active' => true]);
@@ -194,6 +219,14 @@ class AdminApiTest extends TestCase
 
         $this->postJson("$this->api/verifications/{$v->id}/approve")->assertOk();
         $this->assertNotNull($p->fresh()->verified_at);
+
+        // rejecting needs a note, which the member sees
+        $other = Verification::create(['profile_id' => $this->completeProfile()->id, 'nid_number' => '9876543210', 'status' => 'pending']);
+        $this->actAs($this->makeStaff(['matrimony_verification_view', 'matrimony_verification_reject']));
+        $this->postJson("$this->api/verifications/{$other->id}/reject")->assertStatus(422)->assertJsonValidationErrors('note');
+        $this->postJson("$this->api/verifications/{$other->id}/reject", ['note' => 'NID photo is blurred'])->assertOk();
+        $this->assertSame('rejected', $other->fresh()->status);
+        $this->assertSame('NID photo is blurred', $other->fresh()->note);
     }
 
     public function test_reports_and_admin_contact_decisions(): void

@@ -76,6 +76,7 @@ function BasicForm({ lk, profile, disabled }: { lk: Lookups; profile: OwnProfile
   }));
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const creating = !profile;
+  const live = profile?.status === 'active';
 
   const submit = () => {
     const body: Record<string, unknown> = {
@@ -83,18 +84,18 @@ function BasicForm({ lk, profile, disabled }: { lk: Lookups; profile: OwnProfile
       occupation_id: num(f.occupation_id), income_range_id: num(f.income_range_id), blood_group: f.blood_group || null, family_type: f.family_type || null,
       family_economic_status: f.family_economic_status || null, occupation_detail: f.occupation_detail || null, about: f.about || null,
     };
-    if (!creating) delete body.gender;
+    if (!creating && f.gender === b?.gender) delete body.gender; // send gender only when it changes
     save(creating ? 'create' : 'basic', body);
   };
 
   return (
-    <FormCard title={creating ? 'Start your biodata' : 'Basic details'} text={creating ? 'Gender and date of birth cannot be changed later.' : undefined} onSubmit={submit} busy={busy} disabled={disabled}>
+    <FormCard title={creating ? 'Start your biodata' : 'Basic details'} text={creating ? 'Check gender and date of birth carefully: they decide who sees your biodata.' : live ? 'Changes on a live biodata are checked by our team before they show.' : undefined} onSubmit={submit} busy={busy} disabled={disabled}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Name on biodata" required value={f.display_name} onChange={set('display_name')} error={errors.display_name} />
         <Select label="Profile created for" required value={f.created_for} onChange={set('created_for')} options={strOpts(lk.created_for)} error={errors.created_for} />
-        {creating ? <Select label="Gender" required value={f.gender} onChange={set('gender')} options={[{ value: 'female', label: 'Female (bride)' }, { value: 'male', label: 'Male (groom)' }]} error={errors.gender} />
-          : <Input label="Gender" value={label(f.gender)} disabled />}
-        <Input label="Date of birth" type="date" required disabled={!creating} value={f.birth_date} onChange={set('birth_date')} error={errors.birth_date} hint={creating ? 'Minimum age: 18 for women, 21 for men.' : undefined} />
+        <Select label="Gender" required value={f.gender} onChange={set('gender')} options={[{ value: 'female', label: 'Female (bride)' }, { value: 'male', label: 'Male (groom)' }]} error={errors.gender}
+          hint={!creating && f.gender !== b?.gender ? 'Changing gender withdraws your pending interests and contact requests.' : undefined} />
+        <Input label="Date of birth" type="date" required value={f.birth_date} onChange={set('birth_date')} error={errors.birth_date} hint="Minimum age: 18 for women, 21 for men." />
         <Select label="Religion" required value={f.religion_id} onChange={set('religion_id')} options={opts(lk.religions)} error={errors.religion_id} />
         <Select label="Caste / sect" value={f.caste_id} onChange={set('caste_id')} options={opts(lk.castes)} error={errors.caste_id} />
         <Select label="Marital status" required value={f.marital_status} onChange={set('marital_status')} options={strOpts(lk.marital_statuses)} error={errors.marital_status} />

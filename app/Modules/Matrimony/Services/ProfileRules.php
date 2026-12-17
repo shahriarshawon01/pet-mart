@@ -22,7 +22,8 @@ class ProfileRules
             'basic' => [
                 'display_name' => ['required', 'string', 'min:2', 'max:100'],
                 'created_for' => ['required', Rule::in(['self', 'son', 'daughter', 'brother', 'sister', 'relative', 'friend'])],
-                'gender' => [$creating ? 'required' : 'prohibited', Rule::in(['male', 'female'])],
+                // Required when creating; later it may be corrected (a member's change on a live biodata goes to review).
+                'gender' => [$creating ? 'required' : 'sometimes', Rule::in(['male', 'female'])],
                 // Bangladesh legal minimum marriage age: 18 for women, 21 for men (checked in ProfileService).
                 'birth_date' => ['required', 'date', 'before_or_equal:'.now()->subYears(18)->toDateString(), 'after:'.now()->subYears(80)->toDateString()],
                 'height_cm' => ['nullable', 'integer', 'between:120,230'],

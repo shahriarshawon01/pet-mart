@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { BadgeCheck, Briefcase, Calendar, GraduationCap, HeartHandshake, MapPin, Ruler, Sparkles, UserRound } from 'lucide-react';
 import type { ProfileDetail } from '@/lib/types';
-import { date, height, label, place } from '@/lib/format';
+import { COMPANY_DOMAIN, date, height, label, place } from '@/lib/format';
 import { COMPANY_LOGO } from '@/components/layout/Brand';
 import { Avatar } from './ProfileCard';
 
@@ -104,16 +104,22 @@ export function BiodataSheet({ p, siteName, photo, gallery, extra = [] }: {
     <article className="biodata-sheet overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-md)] ring-1 ring-border print:rounded-none print:shadow-none print:ring-0">
       {/* Letterhead */}
       <div className="h-1.5 bg-gradient-to-r from-primary via-rose-400 to-amber-400" aria-hidden="true" />
-      <header className="flex items-center justify-between gap-3 border-b border-border px-5 py-3 sm:px-8">
-        <div className="flex items-center gap-2.5">
-          <img src={COMPANY_LOGO} alt="" className="h-9 w-9 rounded-lg bg-white object-contain ring-1 ring-black/5" />
-          <div><p className="text-sm font-extrabold leading-tight text-ink">{siteName}</p><p className="text-[11px] text-muted">Marriage biodata</p></div>
+      <header className="flex items-center justify-between gap-3 border-b border-border bg-white px-5 py-3 sm:px-8">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{siteName} · Marriage biodata</p>
+          <p className="mt-0.5 text-sm text-ink">Biodata ID <span className="font-mono font-bold">{p.code}</span></p>
         </div>
-        <div className="text-right"><p className="text-[11px] uppercase tracking-wide text-muted">Biodata ID</p><p className="font-mono text-sm font-bold text-ink">{p.code}</p></div>
+        <div className="flex items-center gap-3 rounded-xl bg-white py-1.5 pl-3 pr-1.5 ring-1 ring-border">
+          <div className="text-right leading-tight">
+            <p className="text-[10px] uppercase tracking-[0.14em] text-muted">Downloaded from</p>
+            <p className="text-sm font-extrabold text-ink">www.{COMPANY_DOMAIN}</p>
+          </div>
+          <img src={COMPANY_LOGO} alt={COMPANY_DOMAIN} className="h-12 w-12 object-contain" />
+        </div>
       </header>
 
       {/* Profile head */}
-      <section className="grid gap-5 bg-gradient-to-br from-primary-soft/70 via-white to-white px-5 py-6 sm:grid-cols-[200px_1fr] sm:px-8 print:grid-cols-[150px_1fr] print:py-4">
+      <section className="grid gap-5 bg-white px-5 py-6 sm:grid-cols-[200px_1fr] sm:px-8 print:grid-cols-[150px_1fr] print:py-4">
         <div className="mx-auto w-full max-w-[220px] sm:max-w-none">
           <div className="overflow-hidden rounded-2xl bg-white p-1.5 shadow-[var(--shadow-sm)] ring-1 ring-border">
             {photo ? <img src={photo} alt={`Photo of ${p.name}`} className="aspect-[4/5] w-full rounded-xl object-cover" /> : <Avatar p={p} className="aspect-[4/5] w-full rounded-xl" />}
@@ -146,8 +152,8 @@ export function BiodataSheet({ p, siteName, photo, gallery, extra = [] }: {
         ))}
       </div>
 
-      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-zinc-50 px-5 py-3 text-[11px] text-muted sm:px-8">
-        <span>{siteName} · Biodata {p.code} · {date(new Date().toISOString())}</span>
+      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-white px-5 py-3 text-[11px] text-muted sm:px-8">
+        <span>Downloaded from {COMPANY_DOMAIN} · {siteName} · Biodata {p.code} · {date(new Date().toISOString())}</span>
         <span>Please verify every detail yourself before any decision.</span>
       </footer>
     </article>

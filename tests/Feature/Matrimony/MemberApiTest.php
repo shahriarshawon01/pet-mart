@@ -151,6 +151,24 @@ class MemberApiTest extends TestCase
             ->assertOk()->assertJsonPath('data.preference.age_max', 30);
     }
 
+    public function test_member_can_correct_gender_and_birth_date(): void
+    {
+        [$profile, $h] = $this->member(['gender' => 'female', 'status' => 'draft']);
+        $basic = ['display_name' => 'Rahim', 'created_for' => 'self', 'gender' => 'male', 'birth_date' => now()->subYears(30)->toDateString(), 'religion_id' => $profile->religion_id, 'marital_status' => 'never_married'];
+
+        // a man must be 21 or older, checked against the new gender
+        $this->putJson("$this->api/profile/basic", ['birth_date' => now()->subYears(19)->toDateString()] + $basic, $h)->assertStatus(422)->assertJsonValidationErrors('birth_date');
+
+        // a draft is not public yet, so the change applies at once
+        $this->putJson("$this->api/profile/basic", $basic, $h)->assertOk()->assertJsonPath('data.basic.gender', 'male');
+
+        // on a live biodata the change waits for review
+        $profile->update(['status' => 'active', 'approved_at' => now()]);
+        $this->putJson("$this->api/profile/basic", ['gender' => 'female'] + $basic, $h)->assertOk()->assertJsonPath('data.pending_revision.sections', ['basic']);
+        $this->assertSame('male', $profile->fresh()->gender->value);
+        $this->assertSame('female', ProfileRevision::where('profile_id', $profile->id)->first()->changes['basic']['gender']);
+    }
+
     public function test_search_respects_gender_blocks_and_guest_limits(): void
     {
         [$viewer, $h] = $this->member(['gender' => 'male', 'display_name' => 'Viewer Man']);
@@ -228,6 +246,21 @@ class MemberApiTest extends TestCase
 
         [$stranger, $hs] = $this->member(['gender' => 'female']);
         $this->getJson("$this->api/conversations/$conversationId/messages", $hs)->assertNotFound();
+    }
+
+    public function test_login_limits_are_per_phone_not_per_shared_ip(): void
+    {
+        // Six different people on one mobile-network IP can all ask for a code in the same minute.
+        foreach (range(1, 6) as $i) {
+            $this->postJson("$this->api/auth/request-otp", ['phone' => '0179900000'.$i])->assertOk();
+        }
+
+        // One number is limited: five tries a minute, then a clear message.
+        foreach (range(1, 5) as $i) {
+            $this->postJson("$this->api/auth/verify-otp", ['phone' => '01799000009', 'code' => '000000', 'accept_terms' => true, 'name' => 'Test'])->assertStatus(422);
+        }
+        $this->postJson("$this->api/auth/verify-otp", ['phone' => '01799000009', 'code' => '000000'])
+            ->assertStatus(429)->assertJsonPath('message', 'Too many tries. Please wait a minute and try again.');
     }
 
     public function test_phone_numbers_must_have_eleven_digits(): void

@@ -1,14 +1,28 @@
 import type { ReactNode } from 'react';
 import type { ProfileDetail } from '@/lib/types';
-import { date, height, label, place } from '@/lib/format';
+import { COMPANY_DOMAIN, date, height, label, place } from '@/lib/format';
+import { COMPANY_LOGO } from '@/components/layout/Brand';
 import { Avatar } from './ProfileCard';
 import type { Row } from './BiodataSheet';
 
 /*
- * Printable marriage biodata in the traditional style: cream paper, ornamental frame, ribbon headings,
+ * Printable marriage biodata in the traditional style: white paper, ornamental frame, ribbon headings,
  * "Label : Value" rows and a framed photo. All ornaments are drawn here as SVG (no third-party artwork),
- * so they stay sharp in the PDF.
+ * so they stay sharp in the PDF. The company logo and domain sit top right, so a printed copy shows where it came from.
  */
+
+/** Top-right brand mark: logo, domain and "downloaded from". */
+function BrandMark() {
+  return (
+    <div className="absolute right-6 top-6 z-10 flex flex-col items-center rounded-xl bg-white px-3 pb-2 pt-2 text-center sm:right-8 sm:top-8 print:right-7 print:top-7"
+      style={{ border: `1.5px solid ${GOLD}`, boxShadow: `3px 3px 0 ${GOLD}33` }}>
+      <img src={COMPANY_LOGO} alt={COMPANY_DOMAIN} className="h-16 w-16 object-contain print:h-14 print:w-14" />
+      <span className="mt-1 h-px w-full" style={{ background: `${GOLD}88` }} aria-hidden="true" />
+      <p className="mt-1 text-[9px] uppercase tracking-[0.14em] text-zinc-500">Downloaded from</p>
+      <p className="text-[13px] font-bold leading-tight tracking-wide" style={{ color: MAROON }}>www.{COMPANY_DOMAIN}</p>
+    </div>
+  );
+}
 
 const MAROON = '#8a2a12';
 const RUST = '#b5482a';
@@ -121,17 +135,17 @@ export function BiodataTemplate({ p, photo, siteName, birthDate, extra = [] }: {
   ];
 
   return (
-    <article className="biodata-template relative mx-auto w-full max-w-[820px] overflow-hidden bg-[#fffaf0] shadow-[var(--shadow-lg)] print:max-w-none print:shadow-none"
-      style={{ border: `3px double ${RUST}`, outline: `6px solid #f6e7c8`, outlineOffset: '-12px', minHeight: '1120px' }}>
+    <article className="biodata-template relative mx-auto w-full max-w-[820px] overflow-hidden bg-white shadow-[var(--shadow-lg)] print:max-w-none print:shadow-none"
+      style={{ border: `3px double ${RUST}`, outline: `1px solid ${GOLD}66`, outlineOffset: '-10px', minHeight: '1120px' }}>
       {/* inner dotted rule */}
       <div className="pointer-events-none absolute inset-[18px] rounded-sm" style={{ border: `1.5px dotted ${GOLD}` }} aria-hidden="true" />
       <Corner className="pointer-events-none absolute left-1 top-1 h-36 w-36 print:h-28 print:w-28" />
-      <Corner className="pointer-events-none absolute right-1 top-1 h-28 w-28 -scale-x-100 print:h-24 print:w-24" />
+      <BrandMark />
       <Corner className="pointer-events-none absolute bottom-1 left-1 h-28 w-28 -scale-y-100 print:h-24 print:w-24" />
       <Corner className="pointer-events-none absolute bottom-1 right-1 h-28 w-28 -scale-100 print:h-24 print:w-24" />
       <Fan className="pointer-events-none absolute left-1/2 top-3 h-20 w-60 -translate-x-1/2" />
 
-      <div className="relative px-8 pb-40 pt-24 sm:px-16 print:px-14 print:pb-32 print:pt-20">
+      <div className="relative px-8 pb-40 pt-36 sm:px-16 sm:pt-24 print:px-14 print:pb-32 print:pt-20">
         <div className="mb-6 text-center">
           <p className="font-serif text-3xl font-bold tracking-[0.3em]" style={{ color: MAROON }}>BIODATA</p>
           <div className="mx-auto mt-1 flex max-w-xs items-center gap-2" aria-hidden="true">
@@ -166,7 +180,7 @@ export function BiodataTemplate({ p, photo, siteName, birthDate, extra = [] }: {
 
       <div className="absolute inset-x-0 bottom-3 flex flex-col items-center" aria-hidden="false">
         <Fan className="h-16 w-52 rotate-180" />
-        <p className="-mt-1 rounded-full bg-[#fffaf0] px-3 text-[11px] font-semibold" style={{ color: MAROON }}>{siteName} · {p.code}</p>
+        <p className="-mt-1 rounded-full bg-white px-3 text-[11px] font-semibold" style={{ color: MAROON }}>Downloaded from {COMPANY_DOMAIN} · {siteName} · {p.code} · {date(new Date().toISOString())}</p>
       </div>
     </article>
   );

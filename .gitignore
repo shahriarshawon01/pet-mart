@@ -30,3 +30,6 @@ rr
 
 # Local AI context files (project and business-logic notes for AI assistants)
 /.ai/
+
+# Demo faces for MatrimonyShowcaseSeeder (AI-generated, kept out of git; copy by hand to other machines)
+/database/demo/

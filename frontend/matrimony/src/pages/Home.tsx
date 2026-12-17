@@ -88,7 +88,7 @@ export default function Home() {
       <section className="bg-white py-14 sm:py-20">
         <Container>
           <div className="mb-8 flex items-end justify-between gap-3">
-            <div><h2 className="text-2xl font-extrabold sm:text-3xl">Recently joined</h2><p className="mt-1 text-sm text-muted">Log in to see full names and more details.</p></div>
+            <div><h2 className="text-2xl font-extrabold sm:text-3xl">Recently joined</h2><p className="mt-1 text-sm text-muted">{token ? 'New members who match what you are looking for.' : 'Log in to see full names and more details.'}</p></div>
             <Button to="/search" variant="outline">View all</Button>
           </div>
           {latest.isLoading ? <CardGridSkeleton /> : (

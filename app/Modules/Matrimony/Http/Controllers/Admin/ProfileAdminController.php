@@ -19,6 +19,7 @@ use App\Rules\BdMobile;
 use App\Support\PhoneNumber;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -102,15 +103,28 @@ class ProfileAdminController extends AdminController
         return $this->ok(['id' => $profile->id, 'code' => $profile->profile_code], 'Profile created as a draft.', 201);
     }
 
-    /** Staff edits apply directly (no review), and are audited with the section name. */
+    /**
+     * Staff edits apply directly (no review), and are audited with the section name.
+     * Changing gender or date of birth needs a reason; the member gets an SMS that the biodata was corrected.
+     */
     public function updateSection(Request $request, int $id, string $section): JsonResponse
     {
         abort_unless(in_array($section, ProfileRules::SECTIONS, true), 404);
         $profile = Profile::findOrFail($id);
         $data = $request->validate(ProfileRules::for($section));
 
+        $corrected = [];
         if ($section === 'basic') {
-            $this->profiles->checkLegalAge($profile->gender->value, $data['birth_date']);
+            $this->profiles->checkLegalAge($data['gender'] ?? $profile->gender->value, $data['birth_date']);
+            if (isset($data['gender']) && $data['gender'] !== $profile->gender->value) {
+                $corrected[] = 'gender';
+            }
+            if (Carbon::parse($data['birth_date'])->toDateString() !== $profile->birth_date?->toDateString()) {
+                $corrected[] = 'birth_date';
+            }
+            if ($corrected) {
+                $reason = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:300']], ['reason.required' => 'Write why the gender or date of birth is being changed.'])['reason'];
+            }
         }
         if ($section === 'answers') {
             $data['answers'] = $this->profiles->validAnswers($data['answers']);
@@ -118,7 +132,10 @@ class ProfileAdminController extends AdminController
 
         DB::transaction(fn () => $this->profiles->applySection($profile, $section, $data));
         $this->profiles->refreshCompleteness($profile);
-        Audit::record('matrimony.profile.edited_by_staff', $profile, ['section' => $section]);
+        Audit::record('matrimony.profile.edited_by_staff', $profile, ['section' => $section] + ($corrected ? ['corrected' => $corrected, 'reason' => $reason] : []));
+        if ($corrected && $profile->user) {
+            $this->notifier->sms($profile->user, 'profile_corrected', ['code' => $profile->profile_code]);
+        }
 
         return $this->ok($this->presenter->own($profile->fresh()), 'Saved.');
     }

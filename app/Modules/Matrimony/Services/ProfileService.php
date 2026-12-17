@@ -6,6 +6,8 @@ use App\Core\Audit\Audit;
 use App\Core\Sites\Site;
 use App\Models\User;
 use App\Modules\Matrimony\Enums\ProfileStatus;
+use App\Modules\Matrimony\Models\ContactRequest;
+use App\Modules\Matrimony\Models\Interest;
 use App\Modules\Matrimony\Models\Profile;
 use App\Modules\Matrimony\Models\ProfileRevision;
 use App\Modules\Matrimony\Models\Question;
@@ -44,7 +46,7 @@ class ProfileService
     public function updateSection(Profile $profile, string $section, array $data): array
     {
         if ($section === 'basic') {
-            $this->checkLegalAge($profile->gender->value, $data['birth_date']);
+            $this->checkLegalAge($data['gender'] ?? $profile->gender->value, $data['birth_date']);
         }
         if ($section === 'answers') {
             $data['answers'] = $this->validAnswers($data['answers']);
@@ -72,7 +74,7 @@ class ProfileService
     public function applySection(Profile $profile, string $section, array $data): void
     {
         match ($section) {
-            'basic' => $profile->update($this->basicAttributes($data)),
+            'basic' => $this->applyBasic($profile, $data),
             'addresses' => $this->applyAddresses($profile, $data),
             'educations' => $this->replaceChildren($profile->educations(), $data['items'], ['education_level_id', 'subject', 'institution', 'passing_year', 'result']),
             'family' => $this->replaceChildren($profile->familyMembers(), $data['items'], ['relation', 'occupation_id', 'occupation_detail', 'is_alive', 'marital_status', 'note']),
@@ -173,6 +175,25 @@ class ProfileService
         $min = $gender === 'male' ? 21 : 18;
         if (now()->diffInYears($birthDate, true) < $min) {
             throw ValidationException::withMessages(['birth_date' => "The minimum age for marriage is {$min}."]);
+        }
+    }
+
+    /**
+     * Saves the basic section. A gender change also withdraws pending interests and cancels pending
+     * contact requests, since they were made for the other gender's matches.
+     */
+    private function applyBasic(Profile $profile, array $data): void
+    {
+        $from = $profile->gender->value;
+        $profile->update($this->basicAttributes($data) + (isset($data['gender']) ? ['gender' => $data['gender']] : []));
+
+        if (isset($data['gender']) && $data['gender'] !== $from) {
+            $mine = fn ($q, string $a, string $b) => $q->where($a, $profile->id)->orWhere($b, $profile->id);
+            $interests = Interest::where('status', 'pending')->where(fn ($q) => $mine($q, 'sender_profile_id', 'receiver_profile_id'))->update(['status' => 'withdrawn']);
+            $requests = ContactRequest::where('status', 'pending')->where(fn ($q) => $mine($q, 'requester_profile_id', 'target_profile_id'))->update(['status' => 'cancelled']);
+            Audit::record('matrimony.profile.gender_changed', $profile, [
+                'from' => $from, 'to' => $data['gender'], 'interests_withdrawn' => $interests, 'contact_requests_cancelled' => $requests,
+            ]);
         }
     }
 

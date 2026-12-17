@@ -33,7 +33,9 @@ Decision: _____ (fill in before deploying)
 
 - [ ] `git checkout main && git pull`; `git status` clean.
 - [ ] `php artisan test` passes (108 tests on 17 December 2026).
-- [ ] Domains decided for: API/admin, Pet Hub, Matrimonial (replace `example.com` in the runbook).
+- [x] Main domain: **sebadut.com** (the company, Seba Dut). Pet Hub and Matrimonial both run on this domain. Downloaded biodata PDFs print the Seba Dut logo and `www.sebadut.com` (`VITE_COMPANY_DOMAIN`, default `sebadut.com`).
+- [x] Addresses (decided 17 December 2026): `pethub.sebadut.com` (Pet Hub), `matrimonial.sebadut.com` (Matrimonial), `api.sebadut.com` (API and admin). `sebadut.com` keeps its existing landing page; this deployment does not touch `public_html`. The runbook and `docs/DEPLOY_CPANEL.md` use these addresses.
+- [ ] After launch: add the two site links to the landing page on `sebadut.com`.
 - [ ] cPanel login, Terminal/SSH access and the MySQL password ready in a password manager (never in chat or files).
 - [ ] Builds made with the real API address (runbook step 1).
 

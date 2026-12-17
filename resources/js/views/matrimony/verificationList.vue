@@ -33,7 +33,10 @@
                     </div>
                 </div>
                 <div v-if="item.status === 'pending'" class="mt-3">
-                    <textarea v-model="note" class="form-control mb-2" rows="2" maxlength="500" placeholder="Note (required when rejecting, shown to the member)"></textarea>
+                    <label class="form-label small fw-600">Note to the member <span class="text-muted fw-normal">(required to reject)</span></label>
+                    <textarea v-model="note" class="form-control" :class="{ 'is-invalid': noteError }" rows="2" maxlength="500" placeholder="e.g. The NID photo is blurred. Please upload a clear photo of both sides." @input="noteError = ''"></textarea>
+                    <div v-if="noteError" class="invalid-feedback d-block">{{ noteError }}</div>
+                    <div class="mb-2"></div>
                     <button v-if="can('matrimony_verification_approve')" type="button" class="btn btn-success me-2" @click="decide('approve')"><i class="fa-solid fa-check"></i> Approve: identity matches</button>
                     <button v-if="can('matrimony_verification_reject')" type="button" class="btn btn-outline-danger" @click="decide('reject')">Reject</button>
                 </div>
@@ -53,7 +56,7 @@ export default {
     name: "matrimonyVerificationList",
     components: { DataTable, FormModal },
     data() {
-        return { item: null, note: '' };
+        return { item: null, note: '', noteError: '' };
     },
     computed: {
         images() {
@@ -68,11 +71,15 @@ export default {
         open(v) {
             this.item = null;
             this.note = '';
+            this.noteError = '';
             this.openModal('matVerifyModal', 'Verification', false, false);
             this.adminRequest('get', `${API}/${v.id}`, {}, { silent: true }).then((r) => { this.item = r; }).catch(() => {});
         },
         decide(action) {
-            if (action === 'reject' && this.note.trim().length < 3) return this.$toastr('error', 'Write a note for the member.', 'Note needed');
+            if (action === 'reject' && this.note.trim().length < 3) {
+                this.noteError = 'Write why it is rejected, so the member knows what to fix.';
+                return;
+            }
             this.adminRequest('post', `${API}/${this.item.id}/${action}`, { note: this.note.trim() || null })
                 .then(() => { this.closeModal('matVerifyModal', false); this.getDataList(this.currentPagination || 1); }).catch(() => {});
         },
