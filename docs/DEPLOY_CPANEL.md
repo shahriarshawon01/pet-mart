@@ -71,7 +71,7 @@ Visitor's browser
 
 | # | Issue | Why it matters | What to do |
 | --- | --- | --- | --- |
-| 1 | **No SMS gateway.** `LogSmsSender` is bound; codes go to the log file only. | Nobody can log in to Matrimonial (OTP only). Pet Hub works (password), but "Forgot password" sends nothing. | Integrate a Bangladesh SMS provider behind `App\Services\Sms\SmsSender` and bind it in production. Until then, follow the launch decision in `GO_LIVE_PLAN.md`. Never use `OTP_FIXED_CODE` on the server. |
+| 1 | **No SMS gateway.** `LogSmsSender` is bound; codes go to the log file only. | Both sites work with phone + password; phone numbers are not verified. Pet Hub "Forgot password" sends nothing; Matrimonial passwords are reset by staff. | Keep `MATRIMONY_OTP_LOGIN=false`. Later: integrate a Bangladesh SMS provider behind `App\Services\Sms\SmsSender`, bind it, set `MATRIMONY_OTP_LOGIN=true`. Never use `OTP_FIXED_CODE` on the server. |
 | 2 | **Cron job for the scheduler.** | Without it subscriptions never expire, reminders are never sent, old listings and expired tokens are never cleaned. | Section 8. |
 | 3 | **Plan prices and payment numbers are test values.** | bKash, Nagad and Rocket are seeded active with `01641959086`; prices and profile-view quotas are examples. | Admin → Matrimonial → Plans & payment methods. |
 | 4 | **Terms and privacy pages are drafts.** | Legal exposure (personal data, NID). | Have a lawyer write them; set `MATRIMONY_TERMS_VERSION` in `.env` when they change, so members accept the new version. |
@@ -128,6 +128,7 @@ QUEUE_CONNECTION=sync                    # nothing is queued today; no worker ne
 LOG_CHANNEL=daily                        # one file per day, kept 14 days
 LOG_LEVEL=warning
 OTP_FIXED_CODE=                          # must stay empty
+MATRIMONY_OTP_LOGIN=false                # SMS-code login off until an SMS gateway is live
 SEED_ADMIN_PASSWORD=                     # first seed only, then remove
 ```
 

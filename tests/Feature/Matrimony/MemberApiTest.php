@@ -25,6 +25,7 @@ use App\Services\Sms\SmsSender;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\Support\FakeSms;
 use Tests\Support\MatrimonyFixtures;
@@ -443,6 +444,57 @@ class MemberApiTest extends TestCase
         $this->assertEquals($before->ends_at, $after->ends_at);
         $this->assertSame(12, app(EntitlementService::class)->summary($man->user)['profile_view']['remaining']);
         $this->assertSame($pack->code, $after->fresh()->plan_snapshot['packs'][0]['code']);
+    }
+
+    public function test_register_and_log_in_with_phone_and_password(): void
+    {
+        $phone = '017'.random_int(10000000, 99999999);
+        $form = ['name' => 'Nusrat Jahan', 'phone' => $phone, 'password' => 'secret-pass-1', 'password_confirmation' => 'secret-pass-1'];
+
+        $this->postJson("$this->api/auth/register", $form)->assertStatus(422)->assertJsonValidationErrors('accept_terms');
+        $this->postJson("$this->api/auth/register", ['password_confirmation' => 'other'] + $form + ['accept_terms' => true])->assertStatus(422)->assertJsonValidationErrors('password');
+
+        $token = $this->postJson("$this->api/auth/register", $form + ['accept_terms' => true])->assertOk()
+            ->assertJsonPath('data.has_profile', false)->json('data.token');
+        $user = User::where('phone', '+88'.$phone)->firstOrFail();
+        $this->assertNull($user->phone_verified_at);   // not proven until SMS codes are live
+        $this->assertTrue($user->sites()->where('key', 'matrimony')->exists());
+        $this->assertSame(2, \Illuminate\Support\Facades\DB::table('consents')->where('user_id', $user->id)->count());
+        $this->getJson("$this->api/me", ['Authorization' => "Bearer $token"])->assertOk();
+
+        // the same number cannot register twice (also in +880 form)
+        $this->postJson("$this->api/auth/register", ['phone' => '+88'.$phone] + $form + ['accept_terms' => true])->assertStatus(422)->assertJsonPath('code', 'PHONE_TAKEN');
+
+        $this->postJson("$this->api/auth/login", ['phone' => $phone, 'password' => 'wrong-pass'])->assertStatus(422)->assertJsonPath('code', 'LOGIN_FAILED');
+        $this->postJson("$this->api/auth/login", ['phone' => $phone, 'password' => 'secret-pass-1'])->assertOk()->assertJsonStructure(['data' => ['token']]);
+
+        // a blocked account cannot log in
+        $user->update(['status' => false]);
+        $this->postJson("$this->api/auth/login", ['phone' => $phone, 'password' => 'secret-pass-1'])->assertStatus(403);
+    }
+
+    public function test_pet_hub_account_joins_with_its_password_after_accepting_terms_and_staff_are_refused(): void
+    {
+        $pet = $this->makeUser(['password' => Hash::make('pethub-pass')]);
+        $phone = '0'.substr($pet->phone, 4);
+
+        $this->postJson("$this->api/auth/login", ['phone' => $phone, 'password' => 'pethub-pass'])->assertStatus(422)->assertJsonPath('code', 'TERMS_REQUIRED');
+        $this->assertFalse($pet->sites()->where('key', 'matrimony')->exists());
+        $this->postJson("$this->api/auth/login", ['phone' => $phone, 'password' => 'pethub-pass', 'accept_terms' => true])->assertOk();
+        $this->assertTrue($pet->sites()->where('key', 'matrimony')->exists());
+
+        $staff = $this->makeStaff(super: true);
+        $staff->forceFill(['password' => Hash::make('staff-pass')])->save();
+        $this->postJson("$this->api/auth/login", ['phone' => '0'.substr($staff->phone, 4), 'password' => 'staff-pass', 'accept_terms' => true])->assertStatus(403);
+    }
+
+    public function test_sms_code_login_is_off_unless_enabled(): void
+    {
+        config(['matrimony.otp_login' => false]);
+        $this->getJson("$this->api/auth/options")->assertOk()->assertJsonPath('data.otp', false)->assertJsonPath('data.password', true);
+        $this->postJson("$this->api/auth/request-otp", ['phone' => '017'.random_int(10000000, 99999999)])->assertStatus(404)->assertJsonPath('code', 'OTP_DISABLED');
+        $this->postJson("$this->api/auth/verify-otp", ['phone' => '017'.random_int(10000000, 99999999), 'code' => '123456'])->assertStatus(404);
+        $this->assertSame([], $this->sms->sent);
     }
 
     public function test_payment_without_screenshot_and_dev_otp_code(): void

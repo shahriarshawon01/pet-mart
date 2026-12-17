@@ -15,7 +15,7 @@ The SMS gateway will be bought later, after checking whether the market responds
 | Site | Without SMS |
 |---|---|
 | Pet Hub | Works: register and log in with phone + password. Only "Forgot password" fails (no code is sent), and admin has no member password reset today, so such members must register again with another number or wait for SMS. |
-| Matrimonial | **Login does not work.** Login is OTP only; the site says "code sent" but no SMS goes out. |
+| Matrimonial | Works with option B (below): register and log in with phone + password. SMS-code login is switched off (`MATRIMONY_OTP_LOGIN=false`). Forgotten passwords are reset by staff (admin → Matrimonial → Profiles → key button). |
 
 `OTP_FIXED_CODE` is **not** an option on the server: it would let anyone log in as any member, and the code ignores it unless `APP_ENV=local`.
 
@@ -29,12 +29,14 @@ Options for Matrimonial until the SMS gateway exists:
 
 Recommendation: **A** if the goal is to launch tomorrow without new code; **B** if Matrimonial itself is what needs market testing.
 
-Decision: _____ (fill in before deploying)
+Decision (18 December 2026): **B**, built and tested. Members register with phone, name and password; Pet Hub members log in with their Pet Hub password and accept the Matrimonial terms. Phone numbers stay unverified (`phone_verified_at` empty) until SMS is added.
+
+When the SMS gateway is bought: bind it in `AppServiceProvider`, set `MATRIMONY_OTP_LOGIN=true`, `php artisan config:cache`. The login page then also offers "Log in with an SMS code", and a code login marks the phone verified. Still to build then: self-service "Forgot password" by SMS for Matrimonial.
 
 ## 2. Before deploying (on your computer)
 
 - [ ] `git checkout main && git pull`; `git status` clean.
-- [ ] `php artisan test` passes (114 tests on 17 December 2026).
+- [ ] `php artisan test` passes (118 tests on 18 December 2026).
 - [x] Main domain: **sebadut.com** (the company, Seba Dut). Pet Hub and Matrimonial both run on this domain. Downloaded biodata PDFs print the Seba Dut logo and `www.sebadut.com` (`VITE_COMPANY_DOMAIN`, default `sebadut.com`).
 - [x] Addresses (decided 17 December 2026): `pethub.sebadut.com` (Pet Hub), `matrimonial.sebadut.com` (Matrimonial), `api.sebadut.com` (API and admin). `sebadut.com` keeps its existing landing page; this deployment does not touch `public_html`. The runbook and `docs/DEPLOY_CPANEL.md` use these addresses.
 - [ ] After launch: add the two site links to the landing page on `sebadut.com`.

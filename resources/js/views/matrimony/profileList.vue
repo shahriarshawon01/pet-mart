@@ -61,6 +61,7 @@
                                 <button v-if="['pending', 'active'].includes(p.status) && can('matrimony_profile_reject')" type="button" class="btn btn-sm btn-outline-danger" @click="openReason(p, 'reject')">Reject</button>
                                 <button v-if="p.status === 'active' && can('matrimony_profile_suspend')" type="button" class="btn btn-sm btn-light" title="Suspend" @click="openReason(p, 'suspend')"><i class="fa-solid fa-ban"></i></button>
                                 <button v-if="p.status === 'suspended' && can('matrimony_profile_suspend')" type="button" class="btn btn-sm btn-light" @click="unsuspend(p)">Restore</button>
+                                <button v-if="can('matrimony_profile_suspend')" type="button" class="btn btn-sm btn-light" title="Reset password" @click="openReason(p, 'password')"><i class="fa-solid fa-key"></i></button>
                             </div>
                         </td>
                     </tr>
@@ -71,8 +72,9 @@
         <profile-detail :data="detail" @revision="decideRevision"></profile-detail>
         <profile-editor :profile="editing" @saved="reload"></profile-editor>
 
-        <form-modal modal-id="matReasonModal" modal-size="modal-md" :title="reasonTitle" :submit-text="action === 'suspend' ? 'Suspend' : 'Reject'" :reset-form-data="false" :reset-form-data-on-close-icon="false" @submit="submitReason">
-            <p class="text-muted">The member sees this reason{{ action === 'revision' ? ' for the rejected edits' : '' }}.</p>
+        <form-modal modal-id="matReasonModal" modal-size="modal-md" :title="reasonTitle" :submit-text="{ suspend: 'Suspend', password: 'Create new password' }[action] || 'Reject'" :reset-form-data="false" :reset-form-data-on-close-icon="false" @submit="submitReason">
+            <p v-if="action === 'password'" class="text-muted">Only do this after calling the member on their registered number. A new password is shown once; read it out to them. All their logins end. Write why (kept in the audit log).</p>
+            <p v-else class="text-muted">The member sees this reason{{ action === 'revision' ? ' for the rejected edits' : '' }}.</p>
             <textarea v-model="reason" class="form-control" rows="4" maxlength="500" placeholder="e.g. Please upload a clear photo of yourself."></textarea>
         </form-modal>
 
@@ -131,7 +133,7 @@ export default {
     },
     computed: {
         counts() { return (this.dataList && this.dataList.counts) || {}; },
-        reasonTitle() { return { reject: 'Reject profile', suspend: 'Suspend profile', revision: 'Reject edits' }[this.action]; },
+        reasonTitle() { return { reject: 'Reject profile', suspend: 'Suspend profile', revision: 'Reject edits', password: 'Reset member password' }[this.action]; },
     },
     methods: {
         filterStatus(status) {
@@ -180,6 +182,9 @@ export default {
                 reject: () => this.adminRequest('post', `${API}/profiles/${this.target.id}/reject`, { reason }),
                 suspend: () => this.adminRequest('post', `${API}/profiles/${this.target.id}/suspend`, { suspend: true, reason }),
                 revision: () => this.adminRequest('post', `${API}/revisions/${this.target}/reject`, { reason }),
+                password: () => this.adminRequest('post', `${API}/profiles/${this.target.id}/reset-password`, { reason }, { silent: true }).then((r) => {
+                    this.$swal({ title: 'New password', html: `Give this to the member by phone. It will not be shown again.<br><code style="font-size:1.4rem;user-select:all">${r.password}</code>`, icon: 'success' });
+                }),
             }[this.action];
             req().then(() => { this.closeModal('matReasonModal', false); this.closeModal('matProfileModal', false); this.reload(); }).catch(() => {});
         },

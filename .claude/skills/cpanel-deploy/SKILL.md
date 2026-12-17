@@ -29,7 +29,7 @@ Runbook for the first deployment and for later updates. Background, hosting requ
 
 | Blocker | Effect if skipped | Fix |
 |---|---|---|
-| No SMS gateway (`LogSmsSender` is bound in `app/Providers/AppServiceProvider.php`) | Matrimonial login is OTP only: the site says "code sent" but no SMS goes out, so nobody can log in. Pet Hub register and login work (password); only "Forgot password" sends nothing | Integrate a Bangladesh SMS provider behind `App\Services\Sms\SmsSender` and bind it. Until then, follow the launch decision in [docs/GO_LIVE_PLAN.md](../../../docs/GO_LIVE_PLAN.md). Never use `OTP_FIXED_CODE` as a workaround |
+| No SMS gateway (`LogSmsSender` is bound in `app/Providers/AppServiceProvider.php`) | Both sites use phone + password, so register and login work. Phone numbers are not verified, Pet Hub "Forgot password" sends nothing, and Matrimonial forgotten passwords are reset by staff | Keep `MATRIMONY_OTP_LOGIN=false`. When a Bangladesh SMS provider is bought: bind it behind `App\Services\Sms\SmsSender`, then set `MATRIMONY_OTP_LOGIN=true`. Never use `OTP_FIXED_CODE` as a workaround |
 | Terms and privacy pages are drafts | Legal exposure (personal data, NID) | Have a lawyer write them; bump `MATRIMONY_TERMS_VERSION` |
 | Plan prices and payment numbers are test values | Members pay the wrong amount or to the wrong number | Admin → Matrimonial → Plans & payment methods (step 10) |
 
@@ -137,6 +137,7 @@ LOG_CHANNEL=daily                # one log file per day, kept 14 days
 LOG_LEVEL=warning
 
 OTP_FIXED_CODE=                  # must stay empty on the server
+MATRIMONY_OTP_LOGIN=false        # SMS-code login off until an SMS gateway is live; members use phone + password
 SEED_ADMIN_PASSWORD=             # set for the first seed only, remove in step 10
 SEED_DEMO_PASSWORD=
 ```
@@ -203,7 +204,9 @@ Use the PHP path cPanel shows for PHP 8.2/8.3 (often `/opt/cpanel/ea-php82/root/
 
 - [ ] `https://pethub.sebadut.com`: register with an 11-digit number, post a listing, approve it in admin, see it live.
 - [ ] Register again with the same number: refused with "already registered".
-- [ ] `https://matrimonial.sebadut.com`: login, create a biodata, submit, approve in admin. Only possible once the SMS gateway (or the option chosen in `docs/GO_LIVE_PLAN.md`) is in place.
+- [ ] `https://matrimonial.sebadut.com`: Create account (phone + password), create a biodata, submit, approve in admin. The login page must **not** show "Log in with an SMS code".
+- [ ] Log in to Matrimonial with a Pet Hub account's phone and password: it asks to accept the terms, then logs in.
+- [ ] Admin → Matrimonial → Profiles → key button: a new password is shown once, and the member can log in with it.
 - [ ] On the free plan, opening a profile goes to the Plans page; photos are blurred.
 - [ ] Payment: choose a plan, pick bKash, see the number, submit a TrxID; approve it in admin → Payments; the profile-view quota and photos open.
 - [ ] Footer of both sites shows the contact phone and the social icons that were filled in.

@@ -28,6 +28,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\Support\FakeSms;
@@ -242,6 +243,23 @@ class AdminApiTest extends TestCase
         $request = ContactRequest::create(['requester_profile_id' => $b->id, 'target_profile_id' => $a->id, 'status' => 'pending']);
         $this->postJson("$this->api/contact-requests/{$request->id}/approve", ['note' => 'Family agreed by phone'])->assertOk();
         $this->assertSame('admin', $request->fresh()->decided_by_type);
+    }
+
+    public function test_staff_can_reset_a_member_password_once_and_it_is_audited(): void
+    {
+        $p = $this->completeProfile();
+        $p->user->createToken('matrimony', ['site:matrimony']);
+        $this->actAs($this->makeStaff(['matrimony_profile_view']));
+        $this->postJson("$this->api/profiles/{$p->id}/reset-password", ['reason' => 'Member called'])->assertForbidden();
+
+        $this->actAs($this->makeStaff(['matrimony_profile_suspend']));
+        $this->postJson("$this->api/profiles/{$p->id}/reset-password", [])->assertStatus(422);
+        $password = $this->postJson("$this->api/profiles/{$p->id}/reset-password", ['reason' => 'Member called from own number'])->assertOk()->json('result.password');
+
+        $this->assertMatchesRegularExpression('/^[A-Za-z2-9]{10}$/', $password);
+        $this->assertTrue(Hash::check($password, $p->user->fresh()->password));
+        $this->assertSame(0, $p->user->tokens()->count());
+        $this->assertTrue(AuditLog::where('action', 'matrimony.member.password_reset')->where('subject_id', $p->user_id)->exists());
     }
 
     public function test_plans_and_payment_methods_admin(): void

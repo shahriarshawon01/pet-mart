@@ -188,6 +188,29 @@ class ProfileAdminController extends AdminController
         return $this->ok(['id' => $profile->id, 'status' => $profile->status->value], $data['suspend'] ? 'Profile suspended and hidden.' : 'Profile restored.');
     }
 
+    /**
+     * Gives the member a new temporary password, shown to the staff member once, to read out on a call to the
+     * member's registered number. Every login of the account ends. Used while SMS codes are not live.
+     */
+    public function resetPassword(Request $request, int $id): JsonResponse
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'min:3', 'max:500']]);
+        $user = Profile::findOrFail($id)->user;
+        abort_if(! $user || $user->isAdmin(), 422, 'This account cannot be reset here.');
+
+        // No look-alike characters (0/O, 1/l/I), so it can be read out on the phone.
+        $alphabet = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        $password = collect(range(1, 10))->map(fn () => $alphabet[random_int(0, strlen($alphabet) - 1)])->implode('');
+
+        DB::transaction(function () use ($user, $password) {
+            $user->forceFill(['password' => Hash::make($password)])->save();
+            $user->tokens()->delete();
+        });
+        Audit::record('matrimony.member.password_reset', $user, ['reason' => $data['reason']]);
+
+        return $this->ok(['password' => $password], 'New password created. Give it to the member by phone; it is shown only once.');
+    }
+
     public function destroy(int $id): JsonResponse
     {
         $profile = Profile::findOrFail($id);

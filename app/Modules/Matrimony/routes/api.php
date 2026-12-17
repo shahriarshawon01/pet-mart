@@ -29,6 +29,11 @@ Route::middleware('throttle:otp')->group(function () { // per phone and per IP, 
     Route::post('/auth/request-otp', [AuthController::class, 'requestOtp']);
     Route::post('/auth/verify-otp', [AuthController::class, 'verifyOtp']);
 });
+Route::middleware('throttle:auth')->group(function () { // per phone and per IP, see AppServiceProvider
+    Route::post('/auth/register', [AuthController::class, 'register']);
+    Route::post('/auth/login', [AuthController::class, 'login']);
+});
+Route::get('/auth/options', [AuthController::class, 'options']);
 Route::get('/lookups', [LookupController::class, 'index']);
 Route::get('/settings', [SettingController::class, 'index']); // public site settings (footer, hero, contact) for this site
 Route::get('/plans', [BillingController::class, 'plans']);

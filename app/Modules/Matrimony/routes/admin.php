@@ -32,6 +32,7 @@ Route::get('/profiles/{id}', [ProfileAdminController::class, 'show'])->whereNumb
 Route::put('/profiles/{id}/{section}', [ProfileAdminController::class, 'updateSection'])->whereNumber('id')->where('section', '[a-z]+')->middleware($p('matrimony_profile_update'));
 Route::post('/profiles/{id}/approve', [ProfileAdminController::class, 'approve'])->whereNumber('id')->middleware($p('matrimony_profile_approve'));
 Route::post('/profiles/{id}/reject', [ProfileAdminController::class, 'reject'])->whereNumber('id')->middleware($p('matrimony_profile_reject'));
+Route::post('/profiles/{id}/reset-password', [ProfileAdminController::class, 'resetPassword'])->whereNumber('id')->middleware($p('matrimony_profile_suspend'));
 Route::post('/profiles/{id}/suspend', [ProfileAdminController::class, 'suspend'])->whereNumber('id')->middleware($p('matrimony_profile_suspend'));
 Route::delete('/profiles/{id}', [ProfileAdminController::class, 'destroy'])->whereNumber('id')->middleware($p('matrimony_profile_delete'));
 Route::get('/revisions', [ProfileAdminController::class, 'revisions'])->middleware($p('matrimony_profile_view'));
