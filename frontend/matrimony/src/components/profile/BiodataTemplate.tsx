@@ -8,19 +8,13 @@ import type { Row } from './BiodataSheet';
 /*
  * Printable marriage biodata in the traditional style: white paper, ornamental frame, ribbon headings,
  * "Label : Value" rows and a framed photo. All ornaments are drawn here as SVG (no third-party artwork),
- * so they stay sharp in the PDF. The company logo and domain sit top right, so a printed copy shows where it came from.
+ * so they stay sharp in the PDF. The company logo sits top right; the domain is printed in the page footer (PrintFrame).
  */
 
-/** Top-right brand mark: logo, domain and "downloaded from". */
+/** Top-right brand mark: the company logo only (the domain is in the page footer, see PrintFrame). */
 function BrandMark() {
   return (
-    <div className="absolute right-6 top-6 z-10 flex flex-col items-center rounded-xl bg-white px-3 pb-2 pt-2 text-center sm:right-8 sm:top-8 print:right-7 print:top-7"
-      style={{ border: `1.5px solid ${GOLD}`, boxShadow: `3px 3px 0 ${GOLD}33` }}>
-      <img src={COMPANY_LOGO} alt={COMPANY_DOMAIN} className="h-16 w-16 object-contain print:h-14 print:w-14" />
-      <span className="mt-1 h-px w-full" style={{ background: `${GOLD}88` }} aria-hidden="true" />
-      <p className="mt-1 text-[9px] uppercase tracking-[0.14em] text-zinc-500">Downloaded from</p>
-      <p className="text-[13px] font-bold leading-tight tracking-wide" style={{ color: MAROON }}>www.{COMPANY_DOMAIN}</p>
-    </div>
+    <img src={COMPANY_LOGO} alt={COMPANY_DOMAIN} className="absolute right-7 top-7 z-10 h-20 w-20 object-contain sm:right-9 sm:top-9 print:right-8 print:top-8 print:h-16 print:w-16" />
   );
 }
 
@@ -180,7 +174,7 @@ export function BiodataTemplate({ p, photo, siteName, birthDate, extra = [] }: {
 
       <div className="absolute inset-x-0 bottom-3 flex flex-col items-center" aria-hidden="false">
         <Fan className="h-16 w-52 rotate-180" />
-        <p className="-mt-1 rounded-full bg-white px-3 text-[11px] font-semibold" style={{ color: MAROON }}>Downloaded from {COMPANY_DOMAIN} · {siteName} · {p.code} · {date(new Date().toISOString())}</p>
+        <p className="-mt-1 rounded-full bg-white px-3 text-[11px] font-semibold" style={{ color: MAROON }}>{siteName} · {p.code} · {date(new Date().toISOString())}</p>
       </div>
     </article>
   );

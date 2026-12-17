@@ -17,6 +17,7 @@ import { Checkbox, Select, Textarea } from '@/components/ui/Field';
 import { Modal } from '@/components/ui/Modal';
 import { BiodataSheet, type Row } from '@/components/profile/BiodataSheet';
 import { BiodataTemplate } from '@/components/profile/BiodataTemplate';
+import { PrintFrame } from '@/components/profile/PrintFrame';
 import { profileGate, profileQueryKey } from '@/hooks/useOpenProfile';
 import { toast } from 'sonner';
 
@@ -113,6 +114,7 @@ export default function ProfileDetail() {
             </div>
           )}
           {/* Screen: the chosen view. Print / PDF: always the decorative template (own biodata only). */}
+          <PrintFrame code={p.code}>
           <div className={isOwn ? (view === 'profile' ? 'print:hidden' : 'hidden') : ''}>
             <BiodataSheet p={p} siteName={siteName} photo={photos[photo] ?? null} gallery={gallery} extra={extra} />
           </div>
@@ -121,6 +123,7 @@ export default function ProfileDetail() {
               <BiodataTemplate p={p} siteName={siteName} photo={photos[0] ?? null} birthDate={own?.basic?.birth_date} extra={extra} />
             </div>
           )}
+          </PrintFrame>
         </div>
 
         <aside className="order-first space-y-4 lg:sticky lg:top-20 lg:order-none lg:self-start print:hidden">

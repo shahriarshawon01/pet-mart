@@ -109,13 +109,7 @@ export function BiodataSheet({ p, siteName, photo, gallery, extra = [] }: {
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{siteName} · Marriage biodata</p>
           <p className="mt-0.5 text-sm text-ink">Biodata ID <span className="font-mono font-bold">{p.code}</span></p>
         </div>
-        <div className="flex items-center gap-3 rounded-xl bg-white py-1.5 pl-3 pr-1.5 ring-1 ring-border">
-          <div className="text-right leading-tight">
-            <p className="text-[10px] uppercase tracking-[0.14em] text-muted">Downloaded from</p>
-            <p className="text-sm font-extrabold text-ink">www.{COMPANY_DOMAIN}</p>
-          </div>
-          <img src={COMPANY_LOGO} alt={COMPANY_DOMAIN} className="h-12 w-12 object-contain" />
-        </div>
+        <img src={COMPANY_LOGO} alt={COMPANY_DOMAIN} className="h-14 w-14 object-contain" />
       </header>
 
       {/* Profile head */}
@@ -153,7 +147,7 @@ export function BiodataSheet({ p, siteName, photo, gallery, extra = [] }: {
       </div>
 
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-white px-5 py-3 text-[11px] text-muted sm:px-8">
-        <span>Downloaded from {COMPANY_DOMAIN} · {siteName} · Biodata {p.code} · {date(new Date().toISOString())}</span>
+        <span>{siteName} · Biodata {p.code} · {date(new Date().toISOString())}</span>
         <span>Please verify every detail yourself before any decision.</span>
       </footer>
     </article>

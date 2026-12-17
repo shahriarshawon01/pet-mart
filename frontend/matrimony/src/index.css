@@ -60,14 +60,17 @@
 
 /* Biodata PDF ("Download PDF" prints the page): A4, colours kept, only the biodata sheet. */
 @media print {
-  @page { size: A4; margin: 10mm; }
+  /* Margin 0 stops the browser's own header/footer (date, title, URL). PrintFrame adds the top space and our footer. */
+  @page { size: A4; margin: 0; }
   html, body { background: #fff !important; }
+  body { padding: 0 10mm !important; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   [data-sonner-toaster] { display: none !important; }
   .biodata-sheet section { break-inside: avoid; }
 }
 /* The decorative biodata template prints edge to edge on one A4 page where it fits. */
 @media print {
-  .biodata-template { min-height: calc(297mm - 20mm) !important; break-inside: auto; }
+  /* 297mm page minus PrintFrame's 10mm top and 12mm footer, with a little room to spare */
+  .biodata-template { min-height: calc(297mm - 24mm) !important; break-inside: auto; }
   .biodata-template section { break-inside: avoid; }
 }

@@ -81,6 +81,8 @@ cPanel → **MySQL Databases**:
 
 If DNS is not managed by this cPanel (for example Cloudflare), add an `A` record for `api`, `pethub` and `matrimonial` pointing to the server IP shown in cPanel.
 
+**Cloudflare:** if the domain's DNS is on Cloudflare, keep `api.sebadut.com` as **DNS only** (grey cloud). Laravel does not trust proxy headers yet (`TrustProxies` is not configured), so behind the orange cloud every visitor would look like one Cloudflare IP: the per-IP login limit would block real members and audit logs would record the wrong IP. The two React sites may use the orange cloud.
+
 Then **SSL/TLS Status** → Run AutoSSL so all three subdomains have HTTPS. Wait until each shows a valid certificate before testing.
 
 ## Step 5. Upload the Laravel code
@@ -131,6 +133,8 @@ SESSION_DRIVER=file
 SESSION_SECURE_COOKIE=true
 FILESYSTEM_DISK=public
 QUEUE_CONNECTION=sync
+LOG_CHANNEL=daily                # one log file per day, kept 14 days
+LOG_LEVEL=warning
 
 OTP_FIXED_CODE=                  # must stay empty on the server
 SEED_ADMIN_PASSWORD=             # set for the first seed only, remove in step 10

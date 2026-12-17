@@ -1,6 +1,8 @@
 # Go-live plan
 
-Status on 17 December 2026: all work is on `main` (merge commit `22bbb0e`, pushed to `origin`). First upload to cPanel is planned for **18 December 2026**.
+Status on 17 December 2026: all work is on `main` (commit `690d001`, pushed to `origin`). First upload to cPanel is planned for **18 December 2026**.
+
+The GitHub repository is **public**: the server can `git clone` it without a key, but anyone can read the code. Never commit `.env`, passwords, API keys or customer data; `database/demo/` (demo faces) is git-ignored.
 
 How to deploy: follow [`.claude/skills/cpanel-deploy/SKILL.md`](../.claude/skills/cpanel-deploy/SKILL.md) step by step (in Claude Code: `/cpanel-deploy`). This page lists what is specific to this launch: the open decision, the data to enter, and what is deliberately left for later.
 
@@ -32,7 +34,7 @@ Decision: _____ (fill in before deploying)
 ## 2. Before deploying (on your computer)
 
 - [ ] `git checkout main && git pull`; `git status` clean.
-- [ ] `php artisan test` passes (108 tests on 17 December 2026).
+- [ ] `php artisan test` passes (111 tests on 17 December 2026).
 - [x] Main domain: **sebadut.com** (the company, Seba Dut). Pet Hub and Matrimonial both run on this domain. Downloaded biodata PDFs print the Seba Dut logo and `www.sebadut.com` (`VITE_COMPANY_DOMAIN`, default `sebadut.com`).
 - [x] Addresses (decided 17 December 2026): `pethub.sebadut.com` (Pet Hub), `matrimonial.sebadut.com` (Matrimonial), `api.sebadut.com` (API and admin). `sebadut.com` keeps its existing landing page; this deployment does not touch `public_html`. The runbook and `docs/DEPLOY_CPANEL.md` use these addresses.
 - [ ] After launch: add the two site links to the landing page on `sebadut.com`.
@@ -41,7 +43,7 @@ Decision: _____ (fill in before deploying)
 
 ## 3. Deploy
 
-Runbook steps 1–12. Points that are easy to miss:
+Runbook steps 1–13. Points that are easy to miss:
 
 - Laravel code outside `public_html`; `api` domain document root = `platform/public`.
 - `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `OTP_FIXED_CODE` empty, `CORS_ALLOWED_ORIGINS` with both site addresses.
@@ -49,6 +51,8 @@ Runbook steps 1–12. Points that are easy to miss:
 - `db:seed` prints the super admin password once if `SEED_ADMIN_PASSWORD` is empty. Login is `admin@petmart.com`.
 - Upload `dist/.htaccess` (show hidden files).
 - Cron job every minute.
+- `.env`: `LOG_CHANNEL=daily`, `LOG_LEVEL=warning`, so the log keeps 14 days and does not fill the disk.
+- **Cloudflare:** if the domain's DNS is on Cloudflare, keep `api.sebadut.com` as **DNS only** (grey cloud). Laravel does not trust proxy headers yet (`TrustProxies` is not configured), so behind the orange cloud every visitor would look like one Cloudflare IP: the per-IP login limit would block real members and audit logs would record the wrong IP. The two React sites may use the orange cloud.
 
 ## 4. Enter real data in admin (day one)
 
@@ -70,4 +74,5 @@ Runbook steps 1–12. Points that are easy to miss:
 ## 6. After launch
 
 - Run the phone test checklist (runbook step 11) on Pet Hub, and on Matrimonial once login works.
-- Daily backups of the database and `storage/app` (runbook step 12).
+- Add the two site links to the landing page (runbook step 12).
+- Daily backups of the database and `storage/app` (runbook step 13).

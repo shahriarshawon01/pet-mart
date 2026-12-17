@@ -37,7 +37,7 @@ const Fallback = () => <Container className="space-y-4 py-10"><Skeleton classNam
 
 export default function App() {
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex min-h-screen flex-col bg-background print:min-h-0 print:bg-white">
       <Toaster richColors position="top-center" />
       <ScrollToTop />
       <Navbar />

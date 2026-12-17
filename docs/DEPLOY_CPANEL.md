@@ -64,6 +64,7 @@ Visitor's browser
   - Staff log in to the admin panel with a session cookie on `api.sebadut.com` only. Do **not** set `SESSION_DOMAIN=.sebadut.com`: it would send the admin cookie to every subdomain.
 - **Photos.** Uploads are stored by Laravel under `platform/storage/app` and served from `https://api.sebadut.com/storage/...` through the `storage:link` symlink. Private files (NID, selfie, payment screenshots) are never under `public/`; staff get a short-lived signed link, and every link is written to the audit log.
 - **Brand on documents.** The Matrimonial build prints the Seba Dut logo and `www.sebadut.com` on downloaded biodata (`VITE_COMPANY_DOMAIN`). That link lands on the existing landing page, so add the Pet Hub and Matrimonial links there after launch.
+- **Cloudflare.** If the domain's DNS is on Cloudflare, keep `api.sebadut.com` as **DNS only** (grey cloud). Laravel does not trust proxy headers yet (`TrustProxies` is not configured), so behind the orange cloud every visitor would look like one Cloudflare IP: the per-IP login limit would block real members and audit logs would record the wrong IP. The two React sites may use the orange cloud.
 - **HTTPS.** AutoSSL issues free certificates for each subdomain separately. The `.htaccess` of both React sites forces HTTPS.
 
 ## 3. Must fix before going live
@@ -124,6 +125,8 @@ SESSION_SECURE_COOKIE=true
 # Never set SESSION_DOMAIN: the admin session must stay on api.sebadut.com only.
 
 QUEUE_CONNECTION=sync                    # nothing is queued today; no worker needed
+LOG_CHANNEL=daily                        # one file per day, kept 14 days
+LOG_LEVEL=warning
 OTP_FIXED_CODE=                          # must stay empty
 SEED_ADMIN_PASSWORD=                     # first seed only, then remove
 ```
