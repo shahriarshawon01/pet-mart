@@ -34,7 +34,7 @@ Decision: _____ (fill in before deploying)
 ## 2. Before deploying (on your computer)
 
 - [ ] `git checkout main && git pull`; `git status` clean.
-- [ ] `php artisan test` passes (111 tests on 17 December 2026).
+- [ ] `php artisan test` passes (114 tests on 17 December 2026).
 - [x] Main domain: **sebadut.com** (the company, Seba Dut). Pet Hub and Matrimonial both run on this domain. Downloaded biodata PDFs print the Seba Dut logo and `www.sebadut.com` (`VITE_COMPANY_DOMAIN`, default `sebadut.com`).
 - [x] Addresses (decided 17 December 2026): `pethub.sebadut.com` (Pet Hub), `matrimonial.sebadut.com` (Matrimonial), `api.sebadut.com` (API and admin). `sebadut.com` keeps its existing landing page; this deployment does not touch `public_html`. The runbook and `docs/DEPLOY_CPANEL.md` use these addresses.
 - [ ] After launch: add the two site links to the landing page on `sebadut.com`.
@@ -59,6 +59,11 @@ Runbook steps 1–13. Points that are easy to miss:
 - [ ] Change the super admin password; remove `SEED_*` passwords from `.env`; `php artisan config:cache`.
 - [ ] **General settings, for each website** (use the "You are editing" box): site name, homepage text, contact phone (**11-digit mobile number**), email, footer text, social links (Facebook, LinkedIn, YouTube, Instagram, WhatsApp; leave empty to hide).
 - [ ] **Plans & payment methods** (Matrimonial): real plan prices, durations and profile-view quotas (seeded: Basic 20, Standard 60, Premium 150).
+- [ ] **Top-up pack** (Matrimonial): seeded `views_10` = 10 extra profile views for 199 BDT. The price is a test value; set the real one, or turn the pack off. Rules now in the code:
+  - a profile a member opened once opens again for free while they have a plan with profile views, including after renewing;
+  - buying a plan while one is running keeps the remaining days and unused credits (added on top);
+  - a pack adds credits to the running paid plan without changing its end date, and cannot be bought without a paid plan;
+  - when the plan ends, all profiles lock again until the member takes a new plan.
 - [ ] **bKash, Nagad, Rocket numbers**: seeded with `01641959086`; replace with the real merchant/personal numbers or turn off unused methods.
 - [ ] **Staff roles**: for every role tick the permissions **and** the website menu group (Pet Hub, Matrimonial). Without the menu group the role gets 403 on that website.
 

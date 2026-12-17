@@ -24,7 +24,7 @@ class BillingController extends MatrimonyController
         $plans = Plan::where('is_active', true)->where('is_public', true)->orderBy('sort_order')->with('planFeatures.feature')->get();
 
         return $this->ok($plans->map(fn (Plan $p) => [
-            'id' => $p->id, 'code' => $p->code, 'name' => $p->name, 'description' => $p->description,
+            'id' => $p->id, 'code' => $p->code, 'kind' => $p->kind, 'name' => $p->name, 'description' => $p->description,
             'price' => (float) $p->price, 'currency' => $p->currency, 'duration_days' => $p->duration_days,
             'features' => $p->planFeatures->where('enabled', true)->map(fn (PlanFeature $pf) => [
                 'key' => $pf->feature->key, 'name' => $pf->feature->name, 'type' => $pf->feature->type, 'quota' => $pf->quota,
@@ -93,6 +93,8 @@ class BillingController extends MatrimonyController
         return $this->ok([
             'plan' => $current?->plan_snapshot['name'] ?? null,
             'code' => $current?->plan_snapshot['code'] ?? null,
+            'paid' => $current !== null && $current->source !== 'free',     // top-up packs need a paid plan
+            'packs' => $current?->plan_snapshot['packs'] ?? [],
             'starts_at' => $current?->starts_at?->toIso8601String(),
             'ends_at' => $current?->ends_at?->toIso8601String(),
             'features' => $entitlements->summary($request->user()),

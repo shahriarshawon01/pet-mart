@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { Ban, Bookmark, CreditCard, Heart, LayoutDashboard, MessageCircle, Phone, Settings, ShieldCheck, User } from 'lucide-react';
+import { Ban, Bookmark, CreditCard, Eye, Heart, LayoutDashboard, MessageCircle, Phone, Settings, ShieldCheck, User } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 
 const LINKS = [
@@ -8,6 +8,7 @@ const LINKS = [
   { to: '/account/interests', label: 'Interests', icon: Heart },
   { to: '/account/contact-requests', label: 'Contact requests', icon: Phone },
   { to: '/account/shortlist', label: 'Shortlist', icon: Bookmark },
+  { to: '/account/opened', label: 'Opened profiles', icon: Eye },
   { to: '/account/messages', label: 'Messages', icon: MessageCircle },
   { to: '/account/plan', label: 'My plan', icon: CreditCard },
   { to: '/account/verification', label: 'NID verification', icon: ShieldCheck },

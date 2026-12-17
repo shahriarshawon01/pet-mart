@@ -7,7 +7,7 @@ import { PageTitle } from '@/components/ui/Container';
 import { Button } from '@/components/ui/Button';
 import { Badge, ErrorState, Section, Skeleton, statusTone } from '@/components/ui/Card';
 
-interface Sub { plan: string | null; code: string | null; starts_at: string | null; ends_at: string | null; features: Record<string, Entitlement> }
+interface Sub { plan: string | null; code: string | null; paid: boolean; packs: { name: string; added_at: string }[]; starts_at: string | null; ends_at: string | null; features: Record<string, Entitlement> }
 interface Order { invoice_no: string; plan: string | null; amount: number; currency: string; status: string; created_at: string; paid_at: string | null; payments: { method: string | null; transaction_id: string; status: string; rejection_reason: string | null }[] }
 
 export default function MyPlan() {
@@ -29,6 +29,10 @@ export default function MyPlan() {
             ))}
             {!Object.keys(sub.data.features).length && <li className="text-sm text-muted">No features on this plan.</li>}
           </ul>
+          {!!sub.data.packs?.length && (
+            <p className="mt-4 text-sm text-muted">Added to this plan: {sub.data.packs.map((p) => `${p.name} (${date(p.added_at)})`).join(', ')}</p>
+          )}
+          {sub.data.paid && <p className="mt-4 text-sm text-muted">Buying a plan before this one ends keeps your remaining days and unused credits. <Button size="sm" variant="ghost" to="/plans">Add extra views</Button></p>}
         </Section>
       )}
       <Section title="Payments and invoices">

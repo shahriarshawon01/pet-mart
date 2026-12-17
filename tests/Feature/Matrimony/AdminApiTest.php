@@ -254,6 +254,15 @@ class AdminApiTest extends TestCase
             'features' => [['feature_id' => $feature->id, 'quota' => 30, 'enabled' => true]],
         ])->assertCreated()->json('result.id');
         $this->assertSame(30, Plan::find($id)->planFeatures()->first()->quota);
+        $this->assertSame(Plan::KIND_PLAN, Plan::find($id)->kind);
+
+        // a top-up pack never has a length and must cost something
+        $pack = ['code' => 'pack_'.Str::lower(Str::random(4)), 'kind' => 'pack', 'name' => 'More contacts', 'duration_days' => 30, 'is_active' => true, 'is_public' => true,
+            'features' => [['feature_id' => $feature->id, 'quota' => 5, 'enabled' => true]]];
+        $this->postJson("$this->api/plans", $pack + ['price' => 0])->assertStatus(422);
+        $packId = $this->postJson("$this->api/plans", $pack + ['price' => 99])->assertCreated()->json('result.id');
+        $this->assertTrue(Plan::find($packId)->isPack());
+        $this->assertNull(Plan::find($packId)->duration_days);
 
         $this->postJson("$this->api/payment-methods", ['key' => 'upay', 'type' => 'manual', 'display_name' => 'Upay', 'is_active' => true])->assertStatus(422);
         $this->postJson("$this->api/payment-methods", ['key' => 'upay', 'type' => 'manual', 'display_name' => 'Upay', 'account_number' => '01XXXXXXXXX', 'is_active' => true])->assertStatus(422);

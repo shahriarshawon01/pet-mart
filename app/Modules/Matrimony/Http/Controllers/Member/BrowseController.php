@@ -2,6 +2,7 @@
 
 namespace App\Modules\Matrimony\Http\Controllers\Member;
 
+use App\Core\Billing\EntitlementService;
 use App\Modules\Matrimony\Enums\MaritalStatus;
 use App\Modules\Matrimony\Http\Controllers\MatrimonyController;
 use App\Modules\Matrimony\Models\Profile;
@@ -59,7 +60,7 @@ class BrowseController extends MatrimonyController
      * A full profile needs a login, the member's own biodata, and a paid plan with profile views left
      * (one credit per new profile; see AccessPolicy::openProfile). The app sends the member to the plans page on 402.
      */
-    public function show(Request $request, string $code): JsonResponse
+    public function show(Request $request, string $code, EntitlementService $entitlements): JsonResponse
     {
         $profile = $this->findByCode($code);
         $user = $this->optionalUser($request);
@@ -72,11 +73,14 @@ class BrowseController extends MatrimonyController
         }
         abort_unless($this->access->canView($viewer, $profile), 404);
 
+        $data = $this->presenter->detail($profile, $viewer);
         if ($viewer->id !== $profile->id) {
-            $this->access->openProfile($viewer, $profile); // 402 QUOTA_EXCEEDED when no views are left
+            $spent = $this->access->openProfile($viewer, $profile); // 402 QUOTA_EXCEEDED when no views are left
             ProfileView::insertOrIgnore(['viewer_profile_id' => $viewer->id, 'viewed_profile_id' => $profile->id, 'viewed_on' => now()->toDateString()]);
+            // Lets the app say "1 profile view used, N left" (remaining null = unlimited).
+            $data['view_credit'] = ['spent' => $spent, 'remaining' => $entitlements->remaining($user, AccessPolicy::PROFILE_VIEW_FEATURE)];
         }
 
-        return $this->ok($this->presenter->detail($profile, $viewer));
+        return $this->ok($data);
     }
 }

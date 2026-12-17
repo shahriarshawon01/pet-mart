@@ -3,7 +3,9 @@
 namespace Tests\Feature\Matrimony;
 
 use App\Core\Audit\AuditLog;
+use App\Core\Billing\BillingException;
 use App\Core\Billing\EntitlementService;
+use App\Core\Billing\Feature;
 use App\Core\Billing\PaymentMethod;
 use App\Core\Billing\Plan;
 use App\Core\Billing\SubscriptionService;
@@ -13,6 +15,7 @@ use App\Models\Location;
 use App\Models\User;
 use App\Modules\Matrimony\Models\Block;
 use App\Modules\Matrimony\Models\EducationLevel;
+use App\Modules\Matrimony\Models\Interest;
 use App\Modules\Matrimony\Models\Profile;
 use App\Modules\Matrimony\Models\ProfileContact;
 use App\Modules\Matrimony\Models\ProfileRevision;
@@ -287,7 +290,7 @@ class MemberApiTest extends TestCase
         $card = $this->cardOf($woman, $hm);
         $this->assertNull($card['photo']);
         $this->assertTrue($card['photo_locked']);
-        $this->assertSame('private', $card['photo_lock'], "the UI explains that the owner keeps photos for accepted interests");
+        $this->assertSame('private', $card['photo_lock'], 'the UI explains that the owner keeps photos for accepted interests');
 
         // 'all' / 'members': still blurred for a free member, who gets only the 16 px preview
         $woman->update(['photo_visibility' => 'all']);
@@ -324,7 +327,7 @@ class MemberApiTest extends TestCase
 
         // a plan with 2 views: two different profiles open, the same one again is free, a third is refused
         $this->grant($man->user, 'basic');
-        $sub = app(\App\Core\Billing\SubscriptionService::class)->current($man->user);
+        $sub = app(SubscriptionService::class)->current($man->user);
         $sub->quotas()->whereHas('feature', fn ($q) => $q->where('key', 'profile_view'))->update(['quota' => 2]);
 
         $this->getJson("$this->api/profiles/{$women[0]->profile_code}", $hm)->assertOk();
@@ -335,13 +338,111 @@ class MemberApiTest extends TestCase
 
         // someone who sent you an interest can always be opened, at no cost
         $sender = $women[2];
-        \App\Modules\Matrimony\Models\Interest::create(['sender_profile_id' => $sender->id, 'receiver_profile_id' => $man->id, 'status' => 'pending']);
+        Interest::create(['sender_profile_id' => $sender->id, 'receiver_profile_id' => $man->id, 'status' => 'pending']);
         $this->getJson("$this->api/profiles/{$sender->profile_code}", $hm)->assertOk();
 
         // own profile always opens; a member without biodata is asked to make one
         $this->getJson("$this->api/profiles/{$man->profile_code}", $hm)->assertOk();
         $noBio = $this->makeUser();
         $this->getJson("$this->api/profiles/{$women[0]->profile_code}", $this->tokenFor($noBio))->assertStatus(403)->assertJsonPath('code', 'PROFILE_REQUIRED');
+    }
+
+    private function setViews(User $user, int $quota): void
+    {
+        app(SubscriptionService::class)->current($user)->quotas()
+            ->whereHas('feature', fn ($q) => $q->where('key', 'profile_view'))->update(['quota' => $quota]);
+    }
+
+    private function viewPack(int $views = 10): Plan
+    {
+        $this->useMatrimony();
+        $pack = Plan::create(['code' => 'test_pack_'.random_int(1000, 9999), 'kind' => Plan::KIND_PACK, 'name' => 'Extra views', 'price' => 199,
+            'currency' => 'BDT', 'duration_days' => null, 'is_active' => true, 'is_public' => true]);
+        $pack->planFeatures()->create(['feature_id' => Feature::where('key', 'profile_view')->value('id'), 'quota' => $views, 'enabled' => true]);
+
+        return $pack;
+    }
+
+    public function test_used_up_views_say_so_and_opened_profiles_stay_open_across_renewal_until_the_plan_ends(): void
+    {
+        [$man, $hm] = $this->member(['gender' => 'male']);
+        $women = collect(range(1, 3))->map(fn () => $this->member(['gender' => 'female'])[0]);
+
+        // no plan at all: reason no_plan
+        $this->getJson("$this->api/profiles/{$women[0]->profile_code}", $hm)->assertStatus(402)->assertJsonPath('reason', 'no_plan');
+
+        $this->grant($man->user, 'basic');
+        $this->setViews($man->user, 2);
+        $this->getJson("$this->api/profiles/{$women[0]->profile_code}", $hm)->assertOk()
+            ->assertJsonPath('data.view_credit.spent', true)->assertJsonPath('data.view_credit.remaining', 1);
+        $this->getJson("$this->api/profiles/{$women[1]->profile_code}", $hm)->assertOk()->assertJsonPath('data.view_credit.remaining', 0);
+        $this->getJson("$this->api/profiles/{$women[0]->profile_code}", $hm)->assertOk()->assertJsonPath('data.view_credit.spent', false);
+        // plan has the feature but every view is spent: reason used_up
+        $this->getJson("$this->api/profiles/{$women[2]->profile_code}", $hm)->assertStatus(402)->assertJsonPath('reason', 'used_up');
+
+        // renewing: profiles opened in the earlier subscription open again for free
+        $this->grant($man->user, 'basic');
+        $this->getJson("$this->api/profiles/{$women[1]->profile_code}", $hm)->assertOk()->assertJsonPath('data.view_credit.spent', false);
+        $this->assertSame(0, app(EntitlementService::class)->summary($man->user)['profile_view']['used']);
+
+        $opened = $this->getJson("$this->api/opened-profiles", $hm)->assertOk()->assertJsonPath('meta.access_active', true);
+        $this->assertEqualsCanonicalizing([$women[0]->profile_code, $women[1]->profile_code], collect($opened->json('data'))->pluck('code')->all());
+
+        // the plan ends: everything locks again, the list stays but says access is off
+        app(SubscriptionService::class)->current($man->user)->update(['ends_at' => now()->subMinute()]);
+        app(SubscriptionService::class)->expireDue();
+        $this->getJson("$this->api/profiles/{$women[0]->profile_code}", $hm)->assertStatus(402)->assertJsonPath('reason', 'no_plan');
+        $this->getJson("$this->api/opened-profiles", $hm)->assertOk()->assertJsonPath('meta.access_active', false)->assertJsonCount(2, 'data');
+    }
+
+    public function test_buying_again_while_a_plan_runs_adds_days_and_unused_views(): void
+    {
+        [$man] = $this->member(['gender' => 'male']);
+        $subs = app(SubscriptionService::class);
+        $this->grant($man->user, 'basic');
+        $first = $subs->current($man->user);
+        $basic = Plan::where('code', 'basic')->first();
+        $basicViews = $basic->planFeatures()->whereHas('feature', fn ($q) => $q->where('key', 'profile_view'))->value('quota');
+        $first->quotas()->whereHas('feature', fn ($q) => $q->where('key', 'profile_view'))->update(['used' => 1]);
+        $firstEnds = $first->ends_at;
+
+        $this->grant($man->user, 'basic');
+        $second = $subs->current($man->user);
+        $this->assertNotSame($first->id, $second->id);
+        $this->assertSame('expired', $first->fresh()->status);
+        // days left on the first plan are kept: the new end is the old end plus the plan length
+        $this->assertTrue($second->ends_at->diffInMinutes($firstEnds->copy()->addDays($basic->duration_days), true) < 2);
+        // unused views carry over: (basic - 1) + basic
+        $this->assertSame($basicViews * 2 - 1, app(EntitlementService::class)->summary($man->user)['profile_view']['remaining']);
+        $this->assertSame($first->id, $second->plan_snapshot['carried_over_from']);
+    }
+
+    public function test_view_pack_adds_views_to_a_running_plan_only(): void
+    {
+        [$man, $hm] = $this->member(['gender' => 'male']);
+        $pack = $this->viewPack(10);
+        $subs = app(SubscriptionService::class);
+        $admin = $this->makeStaff(super: true);
+
+        // no paid plan: the pack is refused, both when granted and when paid for
+        $this->assertThrows(fn () => $subs->grant($man->user, $pack, $admin), BillingException::class);
+        $method = PaymentMethod::where('is_active', true)->get()->first(fn ($m) => $m->isManual());
+        if ($method) {
+            $this->postJson("$this->api/payments", ['plan_id' => $pack->id, 'payment_method_id' => $method->id,
+                'sender_number' => '01711111111', 'transaction_id' => 'PACK'.random_int(100000, 999999)], $hm)->assertStatus(422);
+        }
+
+        $this->grant($man->user, 'basic');
+        $this->setViews($man->user, 2);
+        $before = $subs->current($man->user);
+        $subs->grant($man->user, $pack, $admin);
+        $after = $subs->current($man->user);
+
+        // same subscription, same end date, 10 more views
+        $this->assertSame($before->id, $after->id);
+        $this->assertEquals($before->ends_at, $after->ends_at);
+        $this->assertSame(12, app(EntitlementService::class)->summary($man->user)['profile_view']['remaining']);
+        $this->assertSame($pack->code, $after->fresh()->plan_snapshot['packs'][0]['code']);
     }
 
     public function test_payment_without_screenshot_and_dev_otp_code(): void

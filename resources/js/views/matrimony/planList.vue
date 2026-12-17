@@ -12,9 +12,9 @@
                     <thead><tr><th>Plan</th><th>Price</th><th>Length</th><th v-for="f in features" :key="f.id">{{ f.name }}</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
                     <tbody>
                         <tr v-for="p in plans" :key="p.id" :class="{ 'text-muted': p.deleted }">
-                            <td><span class="pm-cell-title">{{ p.name }}</span><span class="pm-cell-sub">{{ p.code }}{{ p.is_public ? '' : ' · hidden' }}</span></td>
+                            <td><span class="pm-cell-title">{{ p.name }}</span><span class="pm-cell-sub">{{ p.code }}{{ p.kind === 'pack' ? ' · top-up pack' : '' }}{{ p.is_public ? '' : ' · hidden' }}</span></td>
                             <td>৳ {{ Number(p.price).toLocaleString('en-IN') }}</td>
-                            <td>{{ p.duration_days ? p.duration_days + ' days' : 'No end' }}</td>
+                            <td>{{ p.kind === 'pack' ? 'Adds to plan' : (p.duration_days ? p.duration_days + ' days' : 'No end') }}</td>
                             <td v-for="f in features" :key="f.id">{{ featureCell(p, f) }}</td>
                             <td><span class="pm-badge" :class="p.deleted ? 'is-danger' : (p.is_active ? 'is-success' : '')">{{ p.deleted ? 'Removed' : (p.is_active ? 'On sale' : 'Off') }}</span></td>
                             <td class="text-end">
@@ -51,9 +51,13 @@
         <form-modal modal-id="matPlanModal" modal-size="modal-lg" :title="planForm.id ? 'Edit plan' : 'New plan'" :reset-form-data="false" :reset-form-data-on-close-icon="false" @submit="savePlan">
             <div class="row g-3">
                 <div class="col-md-4"><label class="form-label">Code</label><input v-model="planForm.code" class="form-control" :disabled="!!planForm.id" placeholder="gold"></div>
-                <div class="col-md-8"><label class="form-label">Name</label><input v-model="planForm.name" class="form-control"></div>
-                <div class="col-md-4"><label class="form-label">Price (BDT)</label><input v-model.number="planForm.price" type="number" min="0" class="form-control"></div>
-                <div class="col-md-4"><label class="form-label">Length (days, empty = no end)</label><input v-model.number="planForm.duration_days" type="number" min="1" class="form-control"></div>
+                <div class="col-md-4"><label class="form-label">Name</label><input v-model="planForm.name" class="form-control"></div>
+                <div class="col-md-4"><label class="form-label">Kind</label>
+                    <select v-model="planForm.kind" class="form-select" :disabled="planForm.code === 'free'"><option value="plan">Plan (has a length)</option><option value="pack">Top-up pack (adds credits)</option></select>
+                </div>
+                <div v-if="planForm.kind === 'pack'" class="col-12"><div class="alert alert-info small mb-0">A top-up pack adds its limits to the member's running paid plan. It does not change the plan's end date, and members without a paid plan cannot buy it.</div></div>
+                <div class="col-md-4"><label class="form-label">Price (BDT)</label><input v-model.number="planForm.price" type="number" :min="planForm.kind === 'pack' ? 1 : 0" class="form-control"></div>
+                <div v-if="planForm.kind !== 'pack'" class="col-md-4"><label class="form-label">Length (days, empty = no end)</label><input v-model.number="planForm.duration_days" type="number" min="1" class="form-control"></div>
                 <div class="col-md-4"><label class="form-label">Order</label><input v-model.number="planForm.sort_order" type="number" min="0" class="form-control"></div>
                 <div class="col-12"><label class="form-label">Description</label><textarea v-model="planForm.description" class="form-control" rows="2"></textarea></div>
                 <div class="col-md-6"><label><input v-model="planForm.is_active" type="checkbox"> On sale</label></div>
@@ -125,14 +129,14 @@ export default {
                 matrix[f.id] = { enabled: !!(cur && cur.enabled), quota: cur ? cur.quota : null };
             });
             this.planForm = p
-                ? { id: p.id, code: p.code, name: p.name, description: p.description, price: Number(p.price), duration_days: p.duration_days, sort_order: p.sort_order, is_active: p.is_active, is_public: p.is_public, matrix }
-                : { code: '', name: '', price: 0, duration_days: 30, sort_order: 0, is_active: true, is_public: true, matrix };
+                ? { id: p.id, code: p.code, kind: p.kind || 'plan', name: p.name, description: p.description, price: Number(p.price), duration_days: p.duration_days, sort_order: p.sort_order, is_active: p.is_active, is_public: p.is_public, matrix }
+                : { code: '', kind: 'plan', name: '', price: 0, duration_days: 30, sort_order: 0, is_active: true, is_public: true, matrix };
             this.openModal('matPlanModal', 'Plan', false, false);
         },
         savePlan() {
             const f = this.planForm;
             const body = {
-                name: f.name, description: f.description, price: f.price, duration_days: f.duration_days || null, sort_order: f.sort_order || 0,
+                kind: f.kind || 'plan', name: f.name, description: f.description, price: f.price, duration_days: f.kind === 'pack' ? null : (f.duration_days || null), sort_order: f.sort_order || 0,
                 is_active: !!f.is_active, is_public: !!f.is_public,
                 features: Object.keys(f.matrix).filter((id) => f.matrix[id].enabled).map((id) => ({ feature_id: Number(id), enabled: true, quota: f.matrix[id].quota === '' ? null : f.matrix[id].quota })),
             };

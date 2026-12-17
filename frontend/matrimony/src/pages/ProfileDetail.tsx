@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Ban, Bookmark, BookmarkCheck, Download, Flag, Heart, Lock, MessageCircle, Pencil, Phone, ShieldAlert } from 'lucide-react';
 import { api, errorMessage } from '@/lib/api';
-import type { ProfileCard as Card, ProfileDetail as Detail } from '@/lib/types';
+import type { ProfileCard as Card } from '@/lib/types';
 import { SITE_NAME, height, label } from '@/lib/format';
 import { useSettings } from '@/hooks/useSettings';
 import { useAuth } from '@/context/AuthContext';
@@ -18,7 +18,7 @@ import { Modal } from '@/components/ui/Modal';
 import { BiodataSheet, type Row } from '@/components/profile/BiodataSheet';
 import { BiodataTemplate } from '@/components/profile/BiodataTemplate';
 import { PrintFrame } from '@/components/profile/PrintFrame';
-import { profileGate, profileQueryKey } from '@/hooks/useOpenProfile';
+import { fetchProfile, profileGate, profileQueryKey } from '@/hooks/useOpenProfile';
 import { toast } from 'sonner';
 
 export default function ProfileDetail() {
@@ -35,7 +35,7 @@ export default function ProfileDetail() {
   const [view, setView] = useState<'profile' | 'template'>('profile');
   const siteName = useSettings().site_name || SITE_NAME;
 
-  const q = useQuery({ queryKey: profileQueryKey(code, !!token), queryFn: () => api.get<Detail>(`/profiles/${code}`).then((r) => r.data), retry: false });
+  const q = useQuery({ queryKey: profileQueryKey(code, !!token), queryFn: () => fetchProfile(code), retry: false });
   // Opened by URL without a plan (or with no views left): go to the plans page, as a card click does.
   useEffect(() => {
     const gate = q.error ? profileGate(q.error, code) : null;

@@ -54,6 +54,11 @@ export function errorCode(err: unknown): string | undefined {
   return (err as AxiosError<{ code?: string }>)?.response?.data?.code;
 }
 
+/** Why a QUOTA_EXCEEDED happened: 'no_plan' (plan lacks the feature) or 'used_up' (all credits spent). */
+export function errorReason(err: unknown): string | undefined {
+  return (err as AxiosError<{ reason?: string }>)?.response?.data?.reason;
+}
+
 export function fieldErrors(err: unknown): Record<string, string> {
   const errors = (err as AxiosError<{ errors?: Record<string, string[]> }>)?.response?.data?.errors || {};
   return Object.fromEntries(Object.entries(errors).map(([k, v]) => [k, v[0]]));

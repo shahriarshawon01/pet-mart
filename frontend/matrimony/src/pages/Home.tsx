@@ -111,12 +111,12 @@ export default function Home() {
         </div>
       </Container>
 
-      {!!plans.data?.length && (
+      {!!plans.data?.some((p) => p.kind !== 'pack') && (
         <section className="bg-white py-14 sm:py-20">
           <Container>
             <h2 className="text-center text-2xl font-extrabold sm:text-3xl">Membership plans</h2>
             <p className="mx-auto mt-2 max-w-xl text-center text-sm text-muted">Creating a biodata and browsing are free. Upgrade to send more interests, request contact details and chat.</p>
-            <div className="mt-10"><PlanGrid plans={plans.data} /></div>
+            <div className="mt-10"><PlanGrid plans={plans.data.filter((p) => p.kind !== 'pack')} /></div>
           </Container>
         </section>
       )}

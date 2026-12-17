@@ -13,7 +13,15 @@ class Plan extends Model
 
     public const FREE_CODE = 'free';
 
-    protected $fillable = ['site_id', 'code', 'name', 'description', 'price', 'currency', 'duration_days', 'is_recurring', 'is_active', 'is_public', 'sort_order'];
+    /** A membership plan: has a duration and becomes (or extends) the member's current plan. */
+    public const KIND_PLAN = 'plan';
+
+    /** A top-up pack: adds its credits to the member's current paid plan; no duration of its own. */
+    public const KIND_PACK = 'pack';
+
+    protected $fillable = ['site_id', 'code', 'kind', 'name', 'description', 'price', 'currency', 'duration_days', 'is_recurring', 'is_active', 'is_public', 'sort_order'];
+
+    protected $attributes = ['kind' => self::KIND_PLAN];
 
     protected $casts = [
         'price' => 'decimal:2',
@@ -29,6 +37,11 @@ class Plan extends Model
         return $this->hasMany(PlanFeature::class);
     }
 
+    public function isPack(): bool
+    {
+        return $this->kind === self::KIND_PACK;
+    }
+
     public function isFree(): bool
     {
         return (float) $this->price === 0.0;
@@ -41,6 +54,7 @@ class Plan extends Model
 
         return [
             'code' => $this->code,
+            'kind' => $this->kind,
             'name' => $this->name,
             'price' => (string) $this->price,
             'currency' => $this->currency,

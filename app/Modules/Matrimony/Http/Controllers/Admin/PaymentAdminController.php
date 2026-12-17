@@ -31,7 +31,7 @@ class PaymentAdminController extends AdminController
                     ->orWhereHas('order', fn ($o) => $o->where('invoice_no', 'like', $term)));
             })
             ->with(['order.user:id,name,phone', 'order.plan:id,name,code,price', 'method:id,key,display_name', 'proof', 'verifier:id,name'])
-            ->orderBy('created_at', $status === 'pending' ? 'asc' : 'desc')
+            ->latest('created_at')->latest('id') // newest first on every tab
             ->paginate($this->perPage($request, 25));
 
         $senders = Payment::whereIn('sender_number', collect($page->items())->pluck('sender_number')->filter())

@@ -90,10 +90,14 @@ class MatrimonySeeder extends Seeder
             ['basic', 'Basic', 499, 30, true, ['profile_view' => 20, 'send_interest' => 30, 'contact_request' => 5, 'chat' => true, 'view_photos' => true]],
             ['standard', 'Standard', 1499, 90, true, ['profile_view' => 60, 'send_interest' => 100, 'contact_request' => 20, 'chat' => true, 'view_photos' => true]],
             ['premium', 'Premium', 2999, 180, true, ['profile_view' => 150, 'send_interest' => null, 'contact_request' => 50, 'chat' => true, 'profile_highlight' => true, 'view_photos' => true]],
+            // Top-up pack: adds its views to the current paid plan; no duration of its own.
+            ['views_10', '10 extra profile views', 199, null, true, ['profile_view' => 10], 'pack', 'Added to your current plan. Your plan end date does not change.'],
         ];
-        foreach ($plans as $i => [$code, $name, $price, $days, $public, $grants]) {
+        foreach ($plans as $i => $row) {
+            [$code, $name, $price, $days, $public, $grants] = $row;
             $plan = Plan::firstOrCreate(['code' => $code], [
                 'name' => $name, 'price' => $price, 'duration_days' => $days, 'is_public' => $public, 'sort_order' => $i,
+                'kind' => $row[6] ?? Plan::KIND_PLAN, 'description' => $row[7] ?? null,
             ]);
             if ($plan->wasRecentlyCreated) {
                 foreach ($grants as $key => $quota) {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Clock, Copy, ImageUp, Lock } from 'lucide-react';
+import { Check, Clock, Copy, ImageUp, Lock, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, errorMessage, fieldErrors } from '@/lib/api';
 import type { PaymentMethod, Plan } from '@/lib/types';
@@ -34,6 +34,28 @@ export function PlanGrid({ plans, onChoose }: { plans: Plan[]; onChoose?: (p: Pl
         </div>
       ))}
     </div>
+  );
+}
+
+/** Top-up packs: extra credits added to the running plan. Only a member with a paid plan can buy one. */
+function PackGrid({ packs, canBuy, onChoose }: { packs: Plan[]; canBuy: boolean; onChoose: (p: Plan) => void }) {
+  return (
+    <section className="mx-auto mt-10 max-w-5xl" aria-labelledby="packs-title">
+      <h2 id="packs-title" className="text-xl font-extrabold">Need more?</h2>
+      <p className="mt-1 text-sm text-muted">{canBuy ? 'Add extra credits to your current plan. Your plan end date does not change.' : 'Extra credits can be added once you have a paid plan.'}</p>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {packs.map((p) => (
+          <div key={p.id} className="flex items-center gap-4 rounded-2xl border border-border bg-white p-5">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary-soft text-primary"><Plus size={20} /></span>
+            <div className="min-w-0 flex-1">
+              <h3 className="font-bold">{p.name}</h3>
+              <p className="text-sm text-muted">{money(p.price, p.currency)}</p>
+            </div>
+            <Button size="sm" variant="outline" disabled={!canBuy} onClick={() => onChoose(p)}>Add</Button>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -157,7 +179,7 @@ function PaymentModal({ plan, onClose }: { plan: Plan | null; onClose: () => voi
                 </label>
                 {errors.screenshot && <p className="mt-1 text-sm text-red-600">{errors.screenshot}</p>}
               </div>
-              <p className="flex items-start gap-2 text-sm text-muted"><Clock size={16} className="mt-0.5 shrink-0" />Our team checks each payment by hand, usually within a few hours. Your plan starts once it is approved.</p>
+              <p className="flex items-start gap-2 text-sm text-muted"><Clock size={16} className="mt-0.5 shrink-0" />Our team checks each payment by hand, usually within a few hours. {plan.kind === 'pack' ? 'The extra credits are added once it is approved.' : 'Your plan starts once it is approved.'}</p>
             </>
           )}
         </div>
@@ -172,20 +194,31 @@ export default function Plans() {
   const navigate = useNavigate();
   const [chosen, setChosen] = useState<Plan | null>(null);
   const plans = useQuery({ queryKey: ['plans'], queryFn: () => api.get<Plan[]>('/plans').then((r) => r.data) });
+  const sub = useQuery({ queryKey: ['subscription'], queryFn: () => api.get<{ paid: boolean }>('/subscription').then((r) => r.data), enabled: !!token });
   const [params] = useSearchParams();
   const needViews = params.get('need') === 'profile_view';
+  const usedUp = needViews && params.get('reason') === 'used_up';
+  const mainPlans = (plans.data || []).filter((p) => p.kind !== 'pack');
+  const packs = (plans.data || []).filter((p) => p.kind === 'pack');
+  const canBuyPack = !!sub.data?.paid;
 
   return (
     <Container className="py-8 sm:py-12">
       <PageTitle title="Membership plans" text="Browsing and creating your biodata are always free." />
-      {needViews && (
+      {usedUp ? (
+        <div className="mx-auto mb-6 flex max-w-5xl items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm">
+          <Lock size={18} className="mt-0.5 shrink-0 text-amber-700" />
+          <p><strong>You have used all the profile views in your plan.</strong> Profiles you already opened still open for free. To open new ones, add extra views below or choose a plan; buying a plan now keeps your remaining days and adds them on top.</p>
+        </div>
+      ) : needViews && (
         <div className="mx-auto mb-6 flex max-w-5xl items-start gap-3 rounded-xl border border-primary/30 bg-primary-soft p-4 text-sm">
           <Lock size={18} className="mt-0.5 shrink-0 text-primary" />
           <p><strong>Opening a full profile needs a plan.</strong> Each plan includes a number of profile views (for example, 20 on Basic). Opening the same profile again is free. Photos also show without blur on a paid plan.</p>
         </div>
       )}
       {plans.isError ? <ErrorState onRetry={() => plans.refetch()} /> : plans.isLoading ? <div className="grid gap-5 md:grid-cols-3"><Skeleton className="h-80" /><Skeleton className="h-80" /><Skeleton className="h-80" /></div>
-        : <PlanGrid plans={plans.data || []} onChoose={(p) => (token ? setChosen(p) : navigate('/login?redirect=/plans'))} />}
+        : <PlanGrid plans={mainPlans} onChoose={(p) => (token ? setChosen(p) : navigate('/login?redirect=/plans'))} />}
+      {!!packs.length && token && <PackGrid packs={packs} canBuy={canBuyPack} onChoose={setChosen} />}
       <PaymentModal plan={chosen} onClose={() => setChosen(null)} />
     </Container>
   );

@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /** Plans with a feature matrix, features, and the payment methods shown to members. */
 class PlanAdminController extends AdminController
@@ -112,9 +113,11 @@ class PlanAdminController extends AdminController
         $siteId = app(SiteContext::class)->id();
         $data = $request->validate([
             'code' => [$plan ? 'prohibited' : 'required', 'string', 'max:40', 'regex:/^[a-z0-9_]+$/', Rule::unique('plans')->where('site_id', $siteId)],
+            'kind' => ['sometimes', 'in:'.Plan::KIND_PLAN.','.Plan::KIND_PACK],
             'name' => ['required', 'string', 'max:100'],
             'description' => ['nullable', 'string', 'max:1000'],
-            'price' => ['required', 'numeric', 'min:0', 'max:9999999'],
+            // A top-up pack is always paid and adds credits only; it never sets an end date.
+            'price' => ['required', 'numeric', $request->input('kind') === Plan::KIND_PACK ? 'gt:0' : 'min:0', 'max:9999999'],
             'duration_days' => ['nullable', 'integer', 'between:1,3650'],
             'is_active' => ['required', 'boolean'],
             'is_public' => ['required', 'boolean'],
@@ -125,7 +128,15 @@ class PlanAdminController extends AdminController
             'features.*.enabled' => ['required', 'boolean'],
         ]);
 
-        return ['plan' => collect($data)->except('features')->all(), 'features' => $data['features']];
+        $attributes = collect($data)->except('features')->all();
+        if (($attributes['kind'] ?? $plan?->kind) === Plan::KIND_PACK) {
+            if ($plan?->code === Plan::FREE_CODE) {
+                throw ValidationException::withMessages(['kind' => 'The free plan cannot be a top-up pack.']);
+            }
+            $attributes['duration_days'] = null;
+        }
+
+        return ['plan' => $attributes, 'features' => $data['features']];
     }
 
     private function syncFeatures(Plan $plan, array $features): void

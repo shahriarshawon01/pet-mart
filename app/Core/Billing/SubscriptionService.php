@@ -10,7 +10,10 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Creates subscriptions from plans. Rules:
- *  - one current subscription per user per site; a new one ends the previous one (upgrade replaces);
+ *  - one current subscription per user per site;
+ *  - buying a plan while a paid plan is still running stacks: the days left and the unused credits carry over
+ *    into the new subscription, and features of the old plan are kept (a cheaper plan never takes anything away);
+ *  - a top-up pack (plan kind `pack`) adds its credits to the current paid plan and needs one;
  *  - quotas are copied from the plan at that moment (later plan edits do not change bought quotas);
  *  - members without a paid plan get the site's free plan, created on first use.
  */
@@ -35,13 +38,26 @@ class SubscriptionService
         return $free ? $this->start($user, $free, 'free') : null;
     }
 
+    /** The current subscription when it is a paid one (bought or granted), not the free plan. */
+    public function currentPaid(User $user): ?Subscription
+    {
+        $subscription = $this->current($user);
+
+        return $subscription && $subscription->source !== 'free' ? $subscription : null;
+    }
+
     public function activateOrder(Order $order, ?User $admin = null): Subscription
     {
-        return $this->start($order->user, $order->plan, 'payment', $order, $admin);
+        return $order->plan->isPack()
+            ? $this->addPack($order->user, $order->plan, $order, $admin)
+            : $this->start($order->user, $order->plan, 'payment', $order, $admin);
     }
 
     public function grant(User $user, Plan $plan, User $admin, ?int $days = null): Subscription
     {
+        if ($plan->isPack()) {
+            return $this->addPack($user, $plan, null, $admin);
+        }
         $subscription = $this->start($user, $plan, 'admin_grant', null, $admin, $days);
         Audit::record('billing.subscription.granted', $subscription, ['plan' => $plan->code, 'days' => $days], $admin);
 
@@ -95,37 +111,94 @@ class SubscriptionService
         return $sent;
     }
 
+    /**
+     * Adds a pack's credits to the member's current paid plan. The plan's end date does not change.
+     *
+     * @throws BillingException when the member has no running paid plan
+     */
+    public function addPack(User $user, Plan $pack, ?Order $order = null, ?User $admin = null): Subscription
+    {
+        return DB::transaction(function () use ($user, $pack, $order, $admin) {
+            User::whereKey($user->id)->lockForUpdate()->first();
+            $subscription = $this->currentPaid($user)
+                ?? throw new BillingException('Extra credits can only be added to a running paid plan. Choose a plan first.');
+
+            foreach ($pack->planFeatures()->with('feature')->get() as $pf) {
+                if (! $pf->enabled || $pf->feature->type !== 'quota' || ! $pf->quota) {
+                    continue;
+                }
+                $quota = $subscription->quotas()->firstOrCreate(['feature_id' => $pf->feature_id], ['quota' => 0, 'used' => 0]);
+                if ($quota->quota !== null) {           // unlimited stays unlimited
+                    $quota->increment('quota', $pf->quota);
+                }
+            }
+
+            $snapshot = $subscription->plan_snapshot;
+            $snapshot['packs'][] = ['code' => $pack->code, 'name' => $pack->name, 'order_id' => $order?->id, 'added_at' => now()->toIso8601String()];
+            $subscription->update(['plan_snapshot' => $snapshot]);
+            Audit::record('billing.subscription.pack_added', $subscription, ['pack' => $pack->code, 'order_id' => $order?->id], $admin);
+
+            return $subscription->load('quotas.feature');
+        });
+    }
+
     private function start(User $user, Plan $plan, string $source, ?Order $order = null, ?User $admin = null, ?int $days = null): Subscription
     {
         return DB::transaction(function () use ($user, $plan, $source, $order, $admin, $days) {
             // Serialise per user so two approvals at once cannot create two current subscriptions.
             User::whereKey($user->id)->lockForUpdate()->first();
 
+            // A paid plan that is still running carries over into the new one (renewal or upgrade before it ends).
+            $previous = $source === 'free' ? null : $this->currentPaid($user)?->load('quotas.feature');
+
             Subscription::where('user_id', $user->id)->where('status', 'active')
                 ->update(['status' => 'expired', 'updated_at' => now()]);
 
             $days ??= $plan->duration_days;
+            $endsAt = $days ? now()->addDays($days) : null;
+            if ($previous) {
+                // Days left are added on top; a never-ending plan on either side stays never-ending.
+                $endsAt = $previous->ends_at && $days ? $previous->ends_at->copy()->max(now())->addDays($days) : null;
+            }
+
+            $snapshot = $plan->snapshot();
+            if ($previous) {
+                $snapshot['carried_over_from'] = $previous->id;
+            }
             $subscription = Subscription::create([
                 'site_id' => $this->sites->id(),
                 'user_id' => $user->id,
                 'plan_id' => $plan->id,
                 'order_id' => $order?->id,
-                'plan_snapshot' => $plan->snapshot(),
+                'plan_snapshot' => $snapshot,
                 'starts_at' => now(),
-                'ends_at' => $days ? now()->addDays($days) : null,
+                'ends_at' => $endsAt,
                 'status' => 'active',
                 'source' => $source,
                 'granted_by' => $admin?->id,
             ]);
 
+            // feature_id => quota (null = unlimited or a yes/no feature)
+            $quotas = [];
             foreach ($plan->planFeatures()->with('feature')->get() as $pf) {
                 if ($pf->enabled) {
-                    $subscription->quotas()->create([
-                        'feature_id' => $pf->feature_id,
-                        'quota' => $pf->feature->type === 'quota' ? $pf->quota : null,
-                        'used' => 0,
-                    ]);
+                    $quotas[$pf->feature_id] = $pf->feature->type === 'quota' ? $pf->quota : null;
                 }
+            }
+            foreach ($previous?->quotas ?? [] as $old) {
+                $left = $old->remaining();                      // null = unlimited
+                if (! array_key_exists($old->feature_id, $quotas)) {
+                    $quotas[$old->feature_id] = $left;          // keep a feature the new plan does not have
+                } elseif ($quotas[$old->feature_id] !== null) {
+                    $quotas[$old->feature_id] = $left === null ? null : $quotas[$old->feature_id] + $left;
+                }
+            }
+            foreach ($quotas as $featureId => $quota) {
+                $subscription->quotas()->create(['feature_id' => $featureId, 'quota' => $quota, 'used' => 0]);
+            }
+
+            if ($previous) {
+                Audit::record('billing.subscription.carried_over', $subscription, ['from' => $previous->id, 'ends_at' => $endsAt?->toIso8601String()], $admin);
             }
 
             return $subscription->load('quotas.feature');

@@ -115,7 +115,7 @@ class BillingCoreTest extends TestCase
         $this->assertFalse(app(EntitlementService::class)->allows($user, $this->highlight->key));
     }
 
-    public function test_manual_payment_approval_activates_plan_and_replaces_previous(): void
+    public function test_manual_payment_approval_activates_plan_and_carries_over_previous(): void
     {
         $user = $this->user();
         $admin = $this->user(1);
@@ -136,7 +136,8 @@ class BillingCoreTest extends TestCase
         $this->assertSame('paid', $payment->order->fresh()->status);
         $this->assertSame($plan->id, $sub->plan_id);
         $this->assertSame('expired', $old->fresh()->status);
-        $this->assertSame(10, app(EntitlementService::class)->summary($user)[$this->contact->key]['remaining']);
+        // the unused credit of the running plan carries over: 10 + 1
+        $this->assertSame(11, app(EntitlementService::class)->summary($user)[$this->contact->key]['remaining']);
 
         $this->expectException(BillingException::class);
         $svc->approve($payment, $admin);

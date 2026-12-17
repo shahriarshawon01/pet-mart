@@ -2,10 +2,12 @@
 
 namespace App\Modules\Matrimony\Http\Controllers\Member;
 
+use App\Core\Billing\EntitlementService;
 use App\Modules\Matrimony\Http\Controllers\MatrimonyController;
 use App\Modules\Matrimony\Models\Block;
 use App\Modules\Matrimony\Models\Profile;
 use App\Modules\Matrimony\Models\Shortlist;
+use App\Modules\Matrimony\Services\AccessPolicy;
 use App\Modules\Matrimony\Services\InteractionService;
 use App\Modules\Matrimony\Services\ProfilePresenter;
 use Illuminate\Http\JsonResponse;
@@ -24,6 +26,23 @@ class ListController extends MatrimonyController
             ->with(['religion', 'occupation', 'presentAddress.location', 'primaryPhoto.media'])->get();
 
         return $this->ok($profiles->map(fn ($p) => $this->presenter->card($p, $me))->values());
+    }
+
+    /**
+     * Profiles the member has spent a view credit on, in any plan. They open again for free while the member
+     * has a plan with profile views (access_active); after the plan ends they stay listed but locked.
+     */
+    public function opened(Request $request, EntitlementService $entitlements): JsonResponse
+    {
+        $me = $this->me($request);
+        $profiles = Profile::searchable()->visibleTo($me)
+            ->whereIn('id', $entitlements->usedSubjectIds($request->user(), AccessPolicy::PROFILE_VIEW_FEATURE, Profile::class))
+            ->with(['religion', 'occupation', 'presentAddress.location', 'primaryPhoto.media'])->latest('id')->get();
+
+        return $this->ok(
+            $profiles->map(fn ($p) => $this->presenter->card($p, $me))->values(),
+            meta: ['access_active' => $entitlements->includes($request->user(), AccessPolicy::PROFILE_VIEW_FEATURE)],
+        );
     }
 
     public function toggleShortlist(Request $request, string $code): JsonResponse

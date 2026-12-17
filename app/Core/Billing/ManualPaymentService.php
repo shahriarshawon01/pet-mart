@@ -31,6 +31,9 @@ class ManualPaymentService
         if (! $plan || ! $plan->is_active || ! $plan->is_public || $plan->isFree()) {
             throw new BillingException('This plan cannot be bought.');
         }
+        if ($plan->isPack() && ! $this->subscriptions->currentPaid($user)) {
+            throw new BillingException('Extra credits can only be added to a running paid plan. Choose a plan first.');
+        }
         if (! $method || ! $method->is_active || ! $method->isManual()) {
             throw new BillingException('This payment method is not available.');
         }

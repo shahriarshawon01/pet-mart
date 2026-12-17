@@ -4,6 +4,7 @@ namespace App\Modules\Matrimony\Services;
 
 use App\Core\Audit\Audit;
 use App\Core\Billing\EntitlementService;
+use App\Core\Billing\QuotaExceededException;
 use App\Modules\Matrimony\Enums\ProfileStatus;
 use App\Modules\Matrimony\Models\ContactRequest;
 use App\Modules\Matrimony\Models\Interest;
@@ -72,15 +73,16 @@ class AccessPolicy
      * Free when the two already have an interest or contact request between them (either way, any status):
      * a member must be able to see who wrote to them before answering.
      *
-     * @throws \App\Core\Billing\QuotaExceededException when the plan has no views left (or no plan)
+     * @throws QuotaExceededException when the plan has no views left (or no plan)
      */
-    public function openProfile(Profile $viewer, Profile $target): void
+    /** Returns true when a new profile-view credit was spent, false when opening was free. */
+    public function openProfile(Profile $viewer, Profile $target): bool
     {
         if ($viewer->id === $target->id || $this->hasExchange($viewer, $target)) {
-            return;
+            return false;
         }
 
-        $this->entitlements->consume($viewer->user, self::PROFILE_VIEW_FEATURE, $target);
+        return $this->entitlements->consume($viewer->user, self::PROFILE_VIEW_FEATURE, $target);
     }
 
     public function hasExchange(Profile $a, Profile $b): bool

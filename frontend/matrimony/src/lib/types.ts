@@ -23,6 +23,8 @@ export interface ContactDetails { name: string | null; relation: string | null; 
 
 export interface ProfileDetail extends ProfileCard {
   guest?: boolean;
+  /** Only on someone else's profile: whether this open spent a view, and how many are left (null = unlimited). */
+  view_credit?: { spent: boolean; remaining: number | null };
   created_for?: string; weight_kg?: number | null; blood_group?: string | null; caste?: Lookup | null; children_count?: number | null;
   occupation_detail?: string | null; income_range?: Lookup | null; family_type?: string | null; family_economic_status?: string | null;
   about?: string | null; permanent_location?: { location?: Lookup; country?: Lookup } | null;
@@ -64,8 +66,9 @@ export interface Me {
   entitlements: Record<string, Entitlement>;
 }
 
+/** kind 'pack' = a top-up (extra credits added to the running plan, no end date of its own). */
 export interface Plan {
-  id: number; code: string; name: string; description: string | null; price: number; currency: string; duration_days: number | null;
+  id: number; code: string; kind: 'plan' | 'pack'; name: string; description: string | null; price: number; currency: string; duration_days: number | null;
   features: { key: string; name: string; type: 'quota' | 'boolean'; quota: number | null }[];
 }
 

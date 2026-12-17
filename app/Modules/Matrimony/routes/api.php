@@ -62,6 +62,7 @@ Route::middleware(['auth:sanctum', 'site.token'])->group(function () use ($code)
     Route::post('/contact-requests/{id}/{action}', [ContactRequestController::class, 'decide'])->whereNumber('id')->whereIn('action', ['approve', 'decline']);
 
     Route::get('/shortlist', [ListController::class, 'shortlist']);
+    Route::get('/opened-profiles', [ListController::class, 'opened']);
     Route::match(['post', 'delete'], '/profiles/{code}/shortlist', [ListController::class, 'toggleShortlist'])->where('code', $code);
     Route::get('/blocks', [ListController::class, 'blocks']);
     Route::match(['post', 'delete'], '/profiles/{code}/block', [ListController::class, 'toggleBlock'])->where('code', $code);

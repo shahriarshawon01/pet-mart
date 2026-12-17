@@ -21,6 +21,7 @@ const ProfileEditor = lazy(() => import('@/pages/account/ProfileEditor'));
 const Interests = lazy(() => import('@/pages/account/Inbox').then((m) => ({ default: m.Interests })));
 const ContactRequests = lazy(() => import('@/pages/account/Inbox').then((m) => ({ default: m.ContactRequests })));
 const Shortlist = lazy(() => import('@/pages/account/Shortlist'));
+const OpenedProfiles = lazy(() => import('@/pages/account/OpenedProfiles'));
 const Messages = lazy(() => import('@/pages/account/Messages'));
 const MyPlan = lazy(() => import('@/pages/account/MyPlan'));
 const Verification = lazy(() => import('@/pages/account/Verification'));
@@ -63,6 +64,7 @@ export default function App() {
                 <Route path="interests" element={<Interests />} />
                 <Route path="contact-requests" element={<ContactRequests />} />
                 <Route path="shortlist" element={<Shortlist />} />
+                <Route path="opened" element={<OpenedProfiles />} />
                 <Route path="messages" element={<Messages />} />
                 <Route path="plan" element={<MyPlan />} />
                 <Route path="verification" element={<Verification />} />

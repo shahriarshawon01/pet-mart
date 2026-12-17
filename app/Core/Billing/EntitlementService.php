@@ -3,6 +3,7 @@
 namespace App\Core\Billing;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -23,11 +24,31 @@ class EntitlementService
         return $quota !== null && ($quota->quota === null || $quota->used < $quota->quota);
     }
 
+    /**
+     * True when the member already spent a credit of $featureKey on $subject in any of their subscriptions
+     * (so a renewal does not charge again for the same profile), and the current plan still has the feature.
+     * When the plan ends and the member falls back to the free plan, the subject locks again.
+     */
+    /** True when the member's current plan has $featureKey at all (credits may still be used up). */
+    public function includes(User $user, string $featureKey): bool
+    {
+        return $this->quota($user, $featureKey) !== null;
+    }
+
+    /** Ids of every $subjectClass the member ever spent $featureKey on, across all of their subscriptions. */
+    public function usedSubjectIds(User $user, string $featureKey, string $subjectClass): Builder
+    {
+        return EntitlementUsage::whereIn('subscription_id', Subscription::where('user_id', $user->id)->select('id'))
+            ->whereIn('feature_id', Feature::where('key', $featureKey)->select('id'))
+            ->where('subject_type', (new $subjectClass)->getMorphClass())
+            ->select('subject_id');
+    }
+
     public function hasUsedOn(User $user, string $featureKey, Model $subject): bool
     {
         $quota = $this->quota($user, $featureKey);
 
-        return $quota !== null && EntitlementUsage::where('subscription_id', $quota->subscription_id)
+        return $quota !== null && EntitlementUsage::whereIn('subscription_id', Subscription::where('user_id', $user->id)->select('id'))
             ->where('feature_id', $quota->feature_id)
             ->where('subject_type', $subject->getMorphClass())
             ->where('subject_id', $subject->getKey())
@@ -40,7 +61,8 @@ class EntitlementService
      */
     public function consume(User $user, string $featureKey, Model $subject): bool
     {
-        $quota = $this->quota($user, $featureKey) ?? throw new QuotaExceededException($featureKey);
+        $quota = $this->quota($user, $featureKey)
+            ?? throw new QuotaExceededException($featureKey, QuotaExceededException::NO_PLAN);
 
         if ($this->hasUsedOn($user, $featureKey, $subject)) {
             return false;
@@ -53,7 +75,7 @@ class EntitlementService
                     ->increment('used');
 
                 if ($spent === 0) {
-                    throw new QuotaExceededException($featureKey);
+                    throw new QuotaExceededException($featureKey, QuotaExceededException::USED_UP);
                 }
 
                 EntitlementUsage::create([
@@ -72,6 +94,14 @@ class EntitlementService
             }
             throw $e;
         }
+    }
+
+    /** Credits of $featureKey left in the current plan: null = unlimited, 0 when the plan does not have it. */
+    public function remaining(User $user, string $featureKey): ?int
+    {
+        $quota = $this->quota($user, $featureKey);
+
+        return $quota ? $quota->remaining() : 0;
     }
 
     /** Remaining credits per feature key for the member's current plan (null = unlimited). */
